@@ -115,9 +115,8 @@ export class AtivosListComponent implements OnInit {
     this.localizacaoService.listar().subscribe({
       next: (res) => this.localizacoes = res,
       error: () => this.localizacoes = [
-        { id: 1, nomeBlocoSetor: 'TI - Bloco A' },
-        { id: 2, nomeBlocoSetor: 'Data Center' },
-        { id: 3, nomeBlocoSetor: 'Almoxarifado TI' }
+        { id: 1, cidadeId: 1, nomeCidade: 'Campina Grande', tipoPonto: 'Sede', nomePonto: 'Centro' },
+        { id: 2, cidadeId: 1, nomeCidade: 'Campina Grande', tipoPonto: 'Casa da Cidadania', nomePonto: 'Alto Branco' }
       ]
     });
 
@@ -195,7 +194,7 @@ export class AtivosListComponent implements OnInit {
             tipoId: payload.tipoId,
             tipoNome: tipoSel ? tipoSel.nome : 'Equipamento',
             localizacaoId: payload.localizacaoId,
-            localizacaoNome: locSel ? locSel.nomeBlocoSetor : 'Local TI'
+            localizacaoNome: locSel ? locSel.nomePonto : 'Local TI'
           };
           this.ativos = [novoAtivo, ...this.ativos];
           this.filteredAtivos = [...this.ativos];

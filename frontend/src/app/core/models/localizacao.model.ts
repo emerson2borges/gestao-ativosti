@@ -1,14 +1,13 @@
 export interface LocalizacaoResponse {
   id: number;
-  nomeBlocoSetor: string;
-  descricao?: string;
-  cidadeId?: number;
-  cidadeNome?: string;
-  uf?: string;
+  cidadeId: number;
+  nomeCidade: string;
+  tipoPonto: string;
+  nomePonto: string;
 }
 
 export interface LocalizacaoRequest {
-  nomeBlocoSetor: string;
-  descricao?: string;
   cidadeId: number;
+  tipoPonto: string;
+  nomePonto: string
 }

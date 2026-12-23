@@ -82,7 +82,7 @@ export class EstoqueListComponent implements OnInit {
     if (this.form.invalid) return;
     const req: EstoqueInsumoRequest = this.form.value;
     const loc = this.localizacoes.find(l => l.id === req.localizacaoId);
-    const locNome = loc ? loc.nomeBlocoSetor : undefined;
+    const locNome = loc ? loc.nomePonto : undefined;
 
     if (this.isEdit && this.selectedId) {
       this.service.atualizar(this.selectedId, req).subscribe({
