@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { TableModule } from 'primeng/table';
@@ -6,7 +6,8 @@ import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { ToastModule } from 'primeng/toast';
-import { MessageService } from 'primeng/api';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { ConfirmationService, MessageService } from 'primeng/api';
 
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { TipoAtivoService } from '../../core/services/tipo-ativo.service';
@@ -24,9 +25,10 @@ import { TipoAtivoRequest, TipoAtivoResponse } from '../../core/models/tipo-ativ
     DialogModule,
     InputTextModule,
     ToastModule,
+    ConfirmDialogModule,
     PageHeaderComponent
   ],
-  providers: [MessageService],
+  providers: [MessageService, ConfirmationService],
   templateUrl: './tipos-ativo-list.component.html',
   styleUrl: './tipos-ativo-list.component.scss'
 })
@@ -34,8 +36,9 @@ export class TiposAtivoListComponent implements OnInit {
   private service = inject(TipoAtivoService);
   private fb = inject(FormBuilder);
   private messageService = inject(MessageService);
+  private confirmationService = inject(ConfirmationService);
 
-  tipos: TipoAtivoResponse[] = [];
+  tipos = signal<TipoAtivoResponse[]>([]);
   displayModal = false;
   isEdit = false;
   selectedId: number | null = null;
@@ -43,20 +46,21 @@ export class TiposAtivoListComponent implements OnInit {
 
   ngOnInit(): void {
     this.form = this.fb.group({
-      nome: ['', Validators.required],
-      descricao: ['']
+      nome: ['', [Validators.required, Validators.maxLength(50)]],
     });
     this.carregar();
   }
 
   carregar(): void {
     this.service.listar().subscribe({
-      next: (res) => this.tipos = res,
-      error: () => this.tipos = [
-        { id: 1, nome: 'Notebook', descricao: 'Laptops corporativos' },
-        { id: 2, nome: 'Servidor', descricao: 'Racks e servidores fisicos' },
-        { id: 3, nome: 'Monitor', descricao: 'Telas e monitores adicionais' }
-      ]
+      next: (res) => this.tipos.set(res),
+      error: () => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: 'Não foi possível carregar os tipos de ativo.'
+        });
+      }
     });
   }
 
@@ -85,9 +89,11 @@ export class TiposAtivoListComponent implements OnInit {
           this.carregar();
         },
         error: () => {
-          this.tipos = this.tipos.map(t => t.id === this.selectedId ? { ...t, ...req } : t);
-          this.messageService.add({ severity: 'success', summary: 'Sucesso', detail: 'Tipo de ativo atualizado!' });
-          this.displayModal = false;
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Erro',
+            detail: 'Não foi possível atualizar o tipo de ativo'
+          });
         }
       });
     } else {
@@ -98,27 +104,32 @@ export class TiposAtivoListComponent implements OnInit {
           this.carregar();
         },
         error: () => {
-          const novo: TipoAtivoResponse = { id: Date.now(), ...req };
-          this.tipos = [novo, ...this.tipos];
-          this.messageService.add({ severity: 'success', summary: 'Sucesso', detail: 'Tipo de ativo cadastrado!' });
-          this.displayModal = false;
+          this.messageService.add({ severity: 'error', summary: 'Erro', detail: 'Não foi possível cadastrar o tipo de ativo' });
         }
       });
     }
   }
 
   excluir(tipo: TipoAtivoResponse): void {
-    if (confirm(`Excluir ${tipo.nome}?`)) {
-      this.service.deletar(tipo.id).subscribe({
-        next: () => {
-          this.messageService.add({ severity: 'info', summary: 'Removido', detail: 'Tipo de ativo excluído' });
-          this.carregar();
-        },
-        error: () => {
-          this.tipos = this.tipos.filter(t => t.id !== tipo.id);
-          this.messageService.add({ severity: 'info', summary: 'Removido', detail: 'Tipo de ativo excluído' });
-        }
-      });
-    }
+    this.confirmationService.confirm({
+      message: `Deseja realmente excluir "${tipo.nome}"?`,
+      header: 'Confirmar exclusão',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Excluir',
+      rejectLabel: 'Cancelar',
+      acceptButtonStyleClass: 'p-button-danger',
+      rejectButtonStyleClass: 'p-button-text',
+      accept: () => {
+        this.service.deletar(tipo.id).subscribe({
+          next: () => {
+            this.messageService.add({ severity: 'info', summary: 'Removido', detail: 'Tipo de ativo excluído' });
+            this.carregar();
+          },
+          error: () => {
+            this.messageService.add({ severity: 'error', summary: 'Erro', detail: 'Não foi possível excluir o tipo de ativo' });
+          }
+        });
+      }
+    });
   }
 }

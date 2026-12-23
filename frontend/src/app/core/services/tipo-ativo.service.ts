@@ -8,7 +8,7 @@ import { TipoAtivoRequest, TipoAtivoResponse } from '../models/tipo-ativo.model'
 })
 export class TipoAtivoService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8080/api/tipos-ativos';
+  private apiUrl = 'http://localhost:8080/api/tipos-ativo';
 
   listar(): Observable<TipoAtivoResponse[]> {
     return this.http.get<TipoAtivoResponse[]>(this.apiUrl);

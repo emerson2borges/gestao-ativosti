@@ -27,6 +27,14 @@ Cada serviço possui seu próprio ambiente Docker, permitindo isolamento, manute
 * [Docker Compose](https://docs.docker.com/compose/) instalado
 * Git instalado
 
+## Dica para usuários do Windows (Sem Node.js instalado localmente)
+
+Se você utiliza o Windows e prefere não instalar o Node.js na máquina física, mas quer que o seu IDE (VS Code / Antigravity) reconheça corretamente os tipos do TypeScript e não exiba erros visuais nos arquivos `.ts`, você pode gerar a pasta `node_modules` localmente utilizando o próprio Docker:
+
+```bash
+docker run --rm -v "%cd%/frontend:/app" -w /app node:22-alpine npm install
+```
+
 ---
 
 # Tecnologias
@@ -70,11 +78,29 @@ Ajuste as variáveis conforme necessário.
 Exemplo:
 
 ```env
+# Database
 POSTGRES_DB=ativosti_db
 POSTGRES_USER=postgres
 POSTGRES_PASSWORD=root
 
-PGADMIN_DEFAULT_EMAIL=admin@email.com
+# Backend Database
+SPRING_APPLICATION_NAME=Backend
+SERVER_PORT=8080
+SPRING_DATASOURCE_DRIVER_CLASS_NAME=org.postgresql.Driver
+SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/ativosti_db
+SPRING_DATASOURCE_USERNAME=postgres
+SPRING_DATASOURCE_PASSWORD=root
+SPRING_JPA_HIBERNATE_DDL_AUTO=validate
+SPRING_JPA_SHOW_SQL=true
+SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT=org.hibernate.dialect.PostgreSQLDialect
+
+# Flyway
+SPRING_FLYWAY_ENABLED=true
+SPRING_FLYWAY_BASELINE_ON_MIGRATE=true
+SPRING_FLYWAY_LOCATIONS=classpath:db/migration
+
+# PgAdmin
+PGADMIN_DEFAULT_EMAIL=your@email.com
 PGADMIN_DEFAULT_PASSWORD=root
 ```
 
