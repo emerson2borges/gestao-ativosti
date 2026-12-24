@@ -1,4 +1,5 @@
 <p-toast></p-toast>
+<p-confirmDialog></p-confirmDialog>
 <app-page-header title="Gestão de Ativos TI" subtitle="Listagem, cadastro e controle de equipamentos">
   <button pButton label="Novo Ativo" icon="pi pi-plus" class="p-button-indigo" (click)="abrirModalNovo()"></button>
 </app-page-header>
@@ -14,7 +15,7 @@
 
   <!-- Tabela PrimeNG -->
   <p-table 
-    [value]="filteredAtivos" 
+    [value]="filteredAtivos()" 
     [paginator]="true" 
     [rows]="10" 
     [showCurrentPageReport]="true"
@@ -67,14 +68,14 @@
     <div class="form-grid">
       <div class="form-field">
         <label for="patrimonio">Número de Patrimônio *</label>
-        <input id="patrimonio" type="text" pInputText formControlName="patrimonio" placeholder="Ex: PAT-2026-101" />
+        <input id="patrimonio" type="text" pInputText formControlName="patrimonio" maxlength="50" placeholder="Ex: PAT-2026-101" />
       </div>
 
       <div class="form-field">
         <label for="tipoId">Tipo de Ativo *</label>
         <p-select 
           id="tipoId"
-          [options]="tiposAtivo" 
+          [options]="tiposAtivo()" 
           optionLabel="nome" 
           optionValue="id" 
           formControlName="tipoId" 
@@ -85,19 +86,19 @@
 
       <div class="form-field">
         <label for="hostnameAtual">Hostname</label>
-        <input id="hostnameAtual" type="text" pInputText formControlName="hostnameAtual" placeholder="Ex: NOTE-DEV-01" />
+        <input id="hostnameAtual" type="text" pInputText formControlName="hostnameAtual" maxlength="50" placeholder="Ex: NOTE-DEV-01" />
       </div>
 
       <div class="form-field">
         <label for="responsavel">Responsável / Usuário</label>
-        <input id="responsavel" type="text" pInputText formControlName="responsavel" placeholder="Nome do funcionário/setor" />
+        <input id="responsavel" type="text" pInputText formControlName="responsavel" maxlength="100" placeholder="Nome do funcionário/setor" />
       </div>
 
       <div class="form-field">
         <label for="localizacaoId">Localização *</label>
         <p-select 
           id="localizacaoId"
-          [options]="localizacoes" 
+          [options]="localizacoes()" 
           optionLabel="nomePonto" 
           optionValue="id" 
           formControlName="localizacaoId" 
@@ -123,11 +124,12 @@
         <label for="ordemCompraId">Ordem de Compra</label>
         <p-select 
           id="ordemCompraId"
-          [options]="ordensCompra" 
+          [options]="ordensCompra()" 
           optionLabel="numeroOc" 
           optionValue="id" 
           formControlName="ordemCompraId" 
           placeholder="Vincular a uma Ordem de Compra (Opcional)"
+          [showClear]="true"
           styleClass="w-full">
         </p-select>
       </div>

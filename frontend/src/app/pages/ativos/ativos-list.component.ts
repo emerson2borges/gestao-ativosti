@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { TableModule } from 'primeng/table';
@@ -7,7 +7,8 @@ import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { ToastModule } from 'primeng/toast';
-import { MessageService } from 'primeng/api';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { ConfirmationService, MessageService } from 'primeng/api';
 
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
@@ -35,10 +36,11 @@ import { OrdemCompraResponse } from '../../core/models/ordem-compra.model';
     InputTextModule,
     SelectModule,
     ToastModule,
+    ConfirmDialogModule,
     PageHeaderComponent,
     StatusBadgeComponent
   ],
-  providers: [MessageService],
+  providers: [MessageService, ConfirmationService],
   templateUrl: './ativos-list.component.html',
   styleUrl: './ativos-list.component.scss'
 })
@@ -49,12 +51,24 @@ export class AtivosListComponent implements OnInit {
   private ordemCompraService = inject(OrdemCompraService);
   private fb = inject(FormBuilder);
   private messageService = inject(MessageService);
+  private confirmationService = inject(ConfirmationService);
 
-  ativos: AtivoResponse[] = [];
-  filteredAtivos: AtivoResponse[] = [];
-  tiposAtivo: TipoAtivoResponse[] = [];
-  localizacoes: LocalizacaoResponse[] = [];
-  ordensCompra: OrdemCompraResponse[] = [];
+  ativos = signal<AtivoResponse[]>([]);
+  searchQuery = signal('');
+  filteredAtivos = computed(() => {
+    const query = this.searchQuery().toLowerCase();
+    if (!query) return this.ativos();
+    return this.ativos().filter(a =>
+      a.patrimonio.toLowerCase().includes(query) ||
+      (a.hostnameAtual || '').toLowerCase().includes(query) ||
+      (a.responsavel || '').toLowerCase().includes(query) ||
+      (a.tipoNome || '').toLowerCase().includes(query)
+    );
+  });
+
+  tiposAtivo = signal<TipoAtivoResponse[]>([]);
+  localizacoes = signal<LocalizacaoResponse[]>([]);
+  ordensCompra = signal<OrdemCompraResponse[]>([]);
 
   displayModal = false;
   isEdit = false;
@@ -78,8 +92,8 @@ export class AtivosListComponent implements OnInit {
     this.formAtivo = this.fb.group({
       patrimonio: ['', [Validators.required, Validators.maxLength(50)]],
       tipoId: [null, Validators.required],
-      hostnameAtual: [''],
-      responsavel: [''],
+      hostnameAtual: ['', Validators.maxLength(50)],
+      responsavel: ['', Validators.maxLength(100)],
       localizacaoId: [null, Validators.required],
       status: ['Em Uso', Validators.required],
       ordemCompraId: [null]
@@ -88,58 +102,59 @@ export class AtivosListComponent implements OnInit {
 
   carregarDados(): void {
     this.ativoService.listar().subscribe({
-      next: (res) => {
-        this.ativos = res;
-        this.filteredAtivos = res;
-      },
+      next: (res) => this.ativos.set(res),
       error: () => {
-        // Fallback mock se backend não estiver rodando localmente
-        this.ativos = [
-          { id: 1, patrimonio: 'PAT-2026-001', hostnameAtual: 'NOTE-DEV-01', responsavel: 'Carlos Silva', status: 'Em Uso', tipoNome: 'Notebook Dell XPS', localizacaoNome: 'TI - Bloco A' },
-          { id: 2, patrimonio: 'PAT-2026-002', hostnameAtual: 'SRV-DB-01', responsavel: 'Infraestrutura', status: 'Em Uso', tipoNome: 'Servidor Dell PowerEdge', localizacaoNome: 'Data Center' },
-          { id: 3, patrimonio: 'PAT-2026-003', hostnameAtual: 'MON-DESIGN-02', responsavel: 'Ana Lima', status: 'Disponível', tipoNome: 'Monitor LG 27"', localizacaoNome: 'Almoxarifado TI' }
-        ];
-        this.filteredAtivos = [...this.ativos];
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: 'Não foi possível carregar os ativos.'
+        });
       }
     });
 
     this.tipoAtivoService.listar().subscribe({
-      next: (res) => this.tiposAtivo = res,
-      error: () => this.tiposAtivo = [
-        { id: 1, nome: 'Notebook' },
-        { id: 2, nome: 'Servidor' },
-        { id: 3, nome: 'Monitor' }
-      ]
+      next: (res) => this.tiposAtivo.set(res),
+      error: () => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: 'Não foi possível carregar os tipos de ativo.'
+        });
+      }
     });
 
     this.localizacaoService.listar().subscribe({
-      next: (res) => this.localizacoes = res,
-      error: () => this.localizacoes = [
-        { id: 1, cidadeId: 1, nomeCidade: 'Campina Grande', tipoPonto: 'Sede', nomePonto: 'Centro' },
-        { id: 2, cidadeId: 1, nomeCidade: 'Campina Grande', tipoPonto: 'Casa da Cidadania', nomePonto: 'Alto Branco' }
-      ]
+      next: (res) => this.localizacoes.set(res),
+      error: () => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: 'Não foi possível carregar as localizações.'
+        });
+      }
     });
 
     this.ordemCompraService.listar().subscribe({
-      next: (res) => this.ordensCompra = res,
-      error: () => this.ordensCompra = []
+      next: (res) => this.ordensCompra.set(res),
+      error: () => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: 'Não foi possível carregar as ordens de compra.'
+        });
+      }
     });
   }
 
-  onSearch(event: any): void {
-    const query = (event.target.value || '').toLowerCase();
-    this.filteredAtivos = this.ativos.filter(a => 
-      a.patrimonio.toLowerCase().includes(query) ||
-      (a.hostnameAtual || '').toLowerCase().includes(query) ||
-      (a.responsavel || '').toLowerCase().includes(query) ||
-      (a.tipoNome || '').toLowerCase().includes(query)
-    );
+  onSearch(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.searchQuery.set(input.value || '');
   }
 
   abrirModalNovo(): void {
     this.isEdit = false;
     this.selectedId = null;
-    this.formAtivo.reset({ status: 'Em Uso' });
+    this.formAtivo.reset({ status: 'Em Uso', ordemCompraId: null });
     this.displayModal = true;
   }
 
@@ -153,7 +168,7 @@ export class AtivosListComponent implements OnInit {
       responsavel: ativo.responsavel,
       localizacaoId: ativo.localizacaoId,
       status: ativo.status,
-      ordemCompraId: ativo.ordemCompraId
+      ordemCompraId: ativo.ordemCompraId ?? null
     });
     this.displayModal = true;
   }
@@ -171,8 +186,11 @@ export class AtivosListComponent implements OnInit {
           this.carregarDados();
         },
         error: () => {
-          this.messageService.add({ severity: 'info', summary: 'Simulação', detail: 'Ativo editado localmente' });
-          this.displayModal = false;
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Erro',
+            detail: 'Não foi possível atualizar o ativo.'
+          });
         }
       });
     } else {
@@ -183,41 +201,40 @@ export class AtivosListComponent implements OnInit {
           this.carregarDados();
         },
         error: () => {
-          const tipoSel = this.tiposAtivo.find(t => t.id === payload.tipoId);
-          const locSel = this.localizacoes.find(l => l.id === payload.localizacaoId);
-          const novoAtivo: AtivoResponse = {
-            id: Date.now(),
-            patrimonio: payload.patrimonio,
-            hostnameAtual: payload.hostnameAtual || '',
-            responsavel: payload.responsavel || '',
-            status: payload.status,
-            tipoId: payload.tipoId,
-            tipoNome: tipoSel ? tipoSel.nome : 'Equipamento',
-            localizacaoId: payload.localizacaoId,
-            localizacaoNome: locSel ? locSel.nomePonto : 'Local TI'
-          };
-          this.ativos = [novoAtivo, ...this.ativos];
-          this.filteredAtivos = [...this.ativos];
-          this.messageService.add({ severity: 'success', summary: 'Sucesso', detail: 'Ativo cadastrado com sucesso!' });
-          this.displayModal = false;
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Erro',
+            detail: 'Não foi possível cadastrar o ativo.'
+          });
         }
       });
     }
   }
 
   excluirAtivo(ativo: AtivoResponse): void {
-    if (confirm(`Deseja realmente excluir o ativo patrimônio ${ativo.patrimonio}?`)) {
-      this.ativoService.deletar(ativo.id).subscribe({
-        next: () => {
-          this.messageService.add({ severity: 'success', summary: 'Sucesso', detail: 'Ativo excluído com sucesso!' });
-          this.carregarDados();
-        },
-        error: () => {
-          this.ativos = this.ativos.filter(a => a.id !== ativo.id);
-          this.filteredAtivos = [...this.ativos];
-          this.messageService.add({ severity: 'info', summary: 'Removido', detail: 'Ativo removido da lista' });
-        }
-      });
-    }
+    this.confirmationService.confirm({
+      message: `Deseja realmente excluir o ativo patrimônio "${ativo.patrimonio}"?`,
+      header: 'Confirmar exclusão',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Excluir',
+      rejectLabel: 'Cancelar',
+      acceptButtonStyleClass: 'p-button-danger',
+      rejectButtonStyleClass: 'p-button-text',
+      accept: () => {
+        this.ativoService.deletar(ativo.id).subscribe({
+          next: () => {
+            this.messageService.add({ severity: 'info', summary: 'Removido', detail: 'Ativo excluído com sucesso!' });
+            this.carregarDados();
+          },
+          error: () => {
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Erro',
+              detail: 'Não foi possível excluir o ativo.'
+            });
+          }
+        });
+      }
+    });
   }
 }
