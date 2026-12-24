@@ -1,6 +1,6 @@
 .actions-cell { display: flex; justify-content: center; gap: 0.25rem; }
-.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; padding-top: 0.5rem; .full { grid-column: span 2; } }
-.form-field { display: flex; flex-direction: column; gap: 0.35rem; label { font-size: 0.85rem; font-weight: 600; } }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; padding-top: 0.5rem; .full { grid-column: span 2; } }
+.form-field { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; label { font-size: 0.85rem; font-weight: 600; } input { width: 100%; min-width: 0; } }
 .dialog-footer { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1.5rem; }
 .qty-badge { font-weight: 700; font-size: 0.95rem; }
 .text-danger { color: #dc2626; }
