@@ -85,6 +85,7 @@ public class HistoricoInsumoServiceImpl implements HistoricoInsumoService {
         historico.setTipoMovimentacao(dto.getTipoMovimentacao());
         historico.setQuantidade(dto.getQuantidade());
         historico.setChamadoGlpi(dto.getChamadoGlpi());
+        historico.setObservacao(dto.getObservacao());
 
         if (dto.getLocalizacaoId() != null) {
             Localizacao localizacao = localizacaoRepository.findById(dto.getLocalizacaoId())
@@ -118,6 +119,7 @@ public class HistoricoInsumoServiceImpl implements HistoricoInsumoService {
                 historico.getLocalizacao() != null ? historico.getLocalizacao().getNomePonto() : null,
                 historico.getQuantidade(),
                 historico.getChamadoGlpi(),
+                historico.getObservacao(),
                 historico.getDataMovimentacao(),
                 1L, // usuário fixo
                 "Admin" // nome fixo

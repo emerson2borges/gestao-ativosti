@@ -23,6 +23,9 @@ public class HistoricoInsumoRequestDTO {
     @Size(max = 20, message = "Chamado GLPI deve ter no máximo 20 caracteres")
     private String chamadoGlpi;
 
+    @Size(max = 255, message = "Observação deve ter no máximo 255 caracteres")
+    private String observacao;
+
     // Getters e Setters
     public Long getInsumoId() { return insumoId; }
     public void setInsumoId(Long insumoId) { this.insumoId = insumoId; }
@@ -38,4 +41,7 @@ public class HistoricoInsumoRequestDTO {
 
     public String getChamadoGlpi() { return chamadoGlpi; }
     public void setChamadoGlpi(String chamadoGlpi) { this.chamadoGlpi = chamadoGlpi; }
+
+    public String getObservacao() { return observacao; }
+    public void setObservacao(String observacao) { this.observacao = observacao; }
 }

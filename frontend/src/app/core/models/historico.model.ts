@@ -13,10 +13,22 @@ export interface HistoricoInsumoResponse {
   id: number;
   insumoId: number;
   insumoNome?: string;
-  dataHora: string;
-  tipoMovimentacao: string;
-  quantidadeAlterada: number;
-  motivo?: string;
+  tipoMovimentacao: 'ENTRADA' | 'SAIDA';
+  localizacaoId?: number;
+  localizacaoNome?: string;
+  quantidade: number;
   chamadoGlpi?: string;
-  usuarioResponsavel?: string;
+  observacao?: string;
+  dataMovimentacao: string;
+  usuarioId?: number;
+  usuarioNome?: string;
+}
+
+export interface HistoricoInsumoRequest {
+  insumoId: number;
+  tipoMovimentacao: 'ENTRADA' | 'SAIDA';
+  localizacaoId?: number | null;
+  quantidade: number;
+  chamadoGlpi?: string;
+  observacao?: string;
 }

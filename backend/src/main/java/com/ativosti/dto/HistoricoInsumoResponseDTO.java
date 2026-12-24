@@ -12,6 +12,7 @@ public class HistoricoInsumoResponseDTO {
     private String localizacaoNome;
     private Integer quantidade;
     private String chamadoGlpi;
+    private String observacao;
     private LocalDateTime dataMovimentacao;
     private Long usuarioId;
     private String usuarioNome;
@@ -21,7 +22,7 @@ public class HistoricoInsumoResponseDTO {
     // Construtor completo
     public HistoricoInsumoResponseDTO(Long id, Long insumoId, String insumoNome, String tipoMovimentacao,
                                       Long localizacaoId, String localizacaoNome, Integer quantidade,
-                                      String chamadoGlpi, LocalDateTime dataMovimentacao,
+                                      String chamadoGlpi, String observacao, LocalDateTime dataMovimentacao,
                                       Long usuarioId, String usuarioNome) {
         this.id = id;
         this.insumoId = insumoId;
@@ -31,6 +32,7 @@ public class HistoricoInsumoResponseDTO {
         this.localizacaoNome = localizacaoNome;
         this.quantidade = quantidade;
         this.chamadoGlpi = chamadoGlpi;
+        this.observacao = observacao;
         this.dataMovimentacao = dataMovimentacao;
         this.usuarioId = usuarioId;
         this.usuarioNome = usuarioNome;
@@ -60,6 +62,9 @@ public class HistoricoInsumoResponseDTO {
 
     public String getChamadoGlpi() { return chamadoGlpi; }
     public void setChamadoGlpi(String chamadoGlpi) { this.chamadoGlpi = chamadoGlpi; }
+
+    public String getObservacao() { return observacao; }
+    public void setObservacao(String observacao) { this.observacao = observacao; }
 
     public LocalDateTime getDataMovimentacao() { return dataMovimentacao; }
     public void setDataMovimentacao(LocalDateTime dataMovimentacao) { this.dataMovimentacao = dataMovimentacao; }

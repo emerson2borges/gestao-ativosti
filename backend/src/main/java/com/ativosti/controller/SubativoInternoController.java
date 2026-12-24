@@ -46,7 +46,10 @@ public class SubativoInternoController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deletar(@PathVariable Long id) {
-        subativoInternoService.deletar(id);
+    public void deletar(
+            @PathVariable Long id,
+            @RequestParam(defaultValue = "false") boolean devolverAoEstoque,
+            @RequestParam(required = false) String chamadoGlpi) {
+        subativoInternoService.deletar(id, devolverAoEstoque, chamadoGlpi);
     }
 }

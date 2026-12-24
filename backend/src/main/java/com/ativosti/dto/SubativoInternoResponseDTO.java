@@ -5,6 +5,9 @@ public class SubativoInternoResponseDTO {
     private Long id;
     private Long ativoId;
     private String ativoPatrimonio;
+    private String ativoLocalizacaoNome;
+    private Long insumoId;
+    private String insumoNome;
     private String tipoComponente;
     private String especificacao;
     private Integer quantidade;
@@ -12,11 +15,15 @@ public class SubativoInternoResponseDTO {
 
     public SubativoInternoResponseDTO() {}
 
-    public SubativoInternoResponseDTO(Long id, Long ativoId, String ativoPatrimonio, String tipoComponente,
+    public SubativoInternoResponseDTO(Long id, Long ativoId, String ativoPatrimonio, String ativoLocalizacaoNome,
+                                      Long insumoId, String insumoNome, String tipoComponente,
                                       String especificacao, Integer quantidade, String chamadoGlpi) {
         this.id = id;
         this.ativoId = ativoId;
         this.ativoPatrimonio = ativoPatrimonio;
+        this.ativoLocalizacaoNome = ativoLocalizacaoNome;
+        this.insumoId = insumoId;
+        this.insumoNome = insumoNome;
         this.tipoComponente = tipoComponente;
         this.especificacao = especificacao;
         this.quantidade = quantidade;
@@ -32,6 +39,15 @@ public class SubativoInternoResponseDTO {
 
     public String getAtivoPatrimonio() { return ativoPatrimonio; }
     public void setAtivoPatrimonio(String ativoPatrimonio) { this.ativoPatrimonio = ativoPatrimonio; }
+
+    public String getAtivoLocalizacaoNome() { return ativoLocalizacaoNome; }
+    public void setAtivoLocalizacaoNome(String ativoLocalizacaoNome) { this.ativoLocalizacaoNome = ativoLocalizacaoNome; }
+
+    public Long getInsumoId() { return insumoId; }
+    public void setInsumoId(Long insumoId) { this.insumoId = insumoId; }
+
+    public String getInsumoNome() { return insumoNome; }
+    public void setInsumoNome(String insumoNome) { this.insumoNome = insumoNome; }
 
     public String getTipoComponente() { return tipoComponente; }
     public void setTipoComponente(String tipoComponente) { this.tipoComponente = tipoComponente; }

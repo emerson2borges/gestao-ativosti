@@ -17,11 +17,15 @@ import { AtivoService } from '../../core/services/ativo.service';
 import { TipoAtivoService } from '../../core/services/tipo-ativo.service';
 import { LocalizacaoService } from '../../core/services/localizacao.service';
 import { OrdemCompraService } from '../../core/services/ordem-compra.service';
+import { SubativoService } from '../../core/services/subativo.service';
+import { EstoqueService } from '../../core/services/estoque.service';
 
 import { AtivoRequest, AtivoResponse } from '../../core/models/ativo.model';
 import { TipoAtivoResponse } from '../../core/models/tipo-ativo.model';
 import { LocalizacaoResponse } from '../../core/models/localizacao.model';
 import { OrdemCompraResponse } from '../../core/models/ordem-compra.model';
+import { SubativoInternoRequest, SubativoInternoResponse, TIPOS_COMPONENTE_OPTIONS } from '../../core/models/subativo.model';
+import { EstoqueInsumoResponse } from '../../core/models/estoque-insumo.model';
 
 @Component({
   selector: 'app-ativos-list',
@@ -49,6 +53,8 @@ export class AtivosListComponent implements OnInit {
   private tipoAtivoService = inject(TipoAtivoService);
   private localizacaoService = inject(LocalizacaoService);
   private ordemCompraService = inject(OrdemCompraService);
+  private subativoService = inject(SubativoService);
+  private estoqueService = inject(EstoqueService);
   private fb = inject(FormBuilder);
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
@@ -69,12 +75,29 @@ export class AtivosListComponent implements OnInit {
   tiposAtivo = signal<TipoAtivoResponse[]>([]);
   localizacoes = signal<LocalizacaoResponse[]>([]);
   ordensCompra = signal<OrdemCompraResponse[]>([]);
+  insumos = signal<EstoqueInsumoResponse[]>([]);
+  insumosOptions = computed(() =>
+    this.insumos().map(i => ({
+      id: i.id,
+      label: `${i.nomeItem} (Disp.: ${i.quantidadeDisponivel})`,
+      nomeItem: i.nomeItem,
+      quantidadeDisponivel: i.quantidadeDisponivel
+    }))
+  );
+  componentes = signal<SubativoInternoResponse[]>([]);
+  selectedAtivo = signal<AtivoResponse | null>(null);
+  compParaRemover = signal<SubativoInternoResponse | null>(null);
 
   displayModal = false;
+  displayCompModal = false;
+  displayRemoverCompModal = false;
   isEdit = false;
   selectedId: number | null = null;
 
   formAtivo!: FormGroup;
+  formComponente!: FormGroup;
+
+  readonly tiposComponenteOptions = TIPOS_COMPONENTE_OPTIONS;
 
   statusOptions = [
     { label: 'Em Uso', value: 'Em Uso' },
@@ -97,6 +120,13 @@ export class AtivosListComponent implements OnInit {
       localizacaoId: [null, Validators.required],
       status: ['Em Uso', Validators.required],
       ordemCompraId: [null]
+    });
+    this.formComponente = this.fb.group({
+      insumoId: [null],
+      tipoComponente: ['', [Validators.required, Validators.maxLength(50)]],
+      especificacao: ['', [Validators.required, Validators.maxLength(150)]],
+      quantidade: [1, [Validators.required, Validators.min(1)]],
+      chamadoGlpi: ['', Validators.maxLength(20)]
     });
   }
 
@@ -209,6 +239,136 @@ export class AtivosListComponent implements OnInit {
         }
       });
     }
+  }
+
+  abrirModalComponentes(ativo: AtivoResponse): void {
+    this.selectedAtivo.set(ativo);
+    this.componentes.set([]);
+    this.formComponente.reset({ insumoId: null, quantidade: 1 });
+    this.displayCompModal = true;
+    this.carregarComponentes(ativo.id);
+    this.carregarInsumos();
+  }
+
+  private carregarInsumos(): void {
+    this.estoqueService.listar().subscribe({
+      next: (res) => this.insumos.set(res),
+      error: () => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: 'Não foi possível carregar os itens do estoque.'
+        });
+      }
+    });
+  }
+
+  onInsumoChange(insumoId: number | null): void {
+    if (!insumoId) return;
+    const item = this.insumos().find(i => i.id === insumoId);
+    if (item && !this.formComponente.get('especificacao')?.value) {
+      this.formComponente.patchValue({ especificacao: item.nomeItem });
+    }
+  }
+
+  private carregarComponentes(ativoId: number): void {
+    this.subativoService.listarPorAtivo(ativoId).subscribe({
+      next: (res) => this.componentes.set(res),
+      error: () => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: 'Não foi possível carregar os componentes deste ativo.'
+        });
+      }
+    });
+  }
+
+  adicionarComponente(): void {
+    const ativo = this.selectedAtivo();
+    if (this.formComponente.invalid || !ativo) return;
+
+    const payload: SubativoInternoRequest = {
+      ativoId: ativo.id,
+      ...this.formComponente.value
+    };
+
+    this.subativoService.criar(payload).subscribe({
+      next: () => {
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Sucesso',
+          detail: payload.insumoId
+            ? 'Componente adicionado e baixado do estoque!'
+            : 'Componente adicionado ao ativo!'
+        });
+        this.formComponente.reset({ insumoId: null, quantidade: 1 });
+        this.carregarComponentes(ativo.id);
+        this.carregarInsumos();
+      },
+      error: () => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: 'Não foi possível adicionar o componente. Verifique o saldo disponível no estoque.'
+        });
+      }
+    });
+  }
+
+  removerComponente(comp: SubativoInternoResponse): void {
+    if (comp.insumoId) {
+      this.compParaRemover.set(comp);
+      this.displayRemoverCompModal = true;
+      return;
+    }
+
+    const ativo = this.selectedAtivo();
+    if (!ativo) return;
+
+    this.confirmationService.confirm({
+      message: `Deseja realmente remover "${comp.tipoComponente}" (${comp.especificacao})?`,
+      header: 'Confirmar remoção',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Remover',
+      rejectLabel: 'Cancelar',
+      acceptButtonStyleClass: 'p-button-danger',
+      rejectButtonStyleClass: 'p-button-text',
+      accept: () => this.executarRemocaoComponente(comp, false)
+    });
+  }
+
+  confirmarRemocaoComponente(devolverAoEstoque: boolean): void {
+    const comp = this.compParaRemover();
+    if (!comp) return;
+    this.displayRemoverCompModal = false;
+    this.executarRemocaoComponente(comp, devolverAoEstoque);
+  }
+
+  private executarRemocaoComponente(comp: SubativoInternoResponse, devolverAoEstoque: boolean): void {
+    const ativo = this.selectedAtivo();
+    if (!ativo) return;
+
+    this.subativoService.deletar(comp.id, devolverAoEstoque).subscribe({
+      next: () => {
+        this.messageService.add({
+          severity: 'info',
+          summary: 'Removido',
+          detail: devolverAoEstoque
+            ? 'Componente removido e devolvido ao estoque.'
+            : 'Componente removido (não devolvido ao estoque).'
+        });
+        this.carregarComponentes(ativo.id);
+        this.carregarInsumos();
+      },
+      error: () => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: 'Não foi possível remover o componente.'
+        });
+      }
+    });
   }
 
   excluirAtivo(ativo: AtivoResponse): void {

@@ -1,7 +1,22 @@
+export enum TipoComponente {
+  PlacaMae = 'Placa-mãe',
+  Processador = 'Processador',
+  MemoriaRam = 'Memória RAM',
+  Armazenamento = 'Armazenamento (SSD/HD)',
+  Fonte = 'Fonte',
+  Gabinete = 'Gabinete',
+  PlacaDeVideo = 'Placa de Vídeo'
+}
+
+export const TIPOS_COMPONENTE_OPTIONS: readonly TipoComponente[] = Object.values(TipoComponente);
+
 export interface SubativoInternoResponse {
   id: number;
   ativoId: number;
   ativoPatrimonio?: string;
+  ativoLocalizacaoNome?: string;
+  insumoId?: number | null;
+  insumoNome?: string;
   tipoComponente: string;
   especificacao: string;
   quantidade: number;
@@ -10,6 +25,7 @@ export interface SubativoInternoResponse {
 
 export interface SubativoInternoRequest {
   ativoId: number;
+  insumoId?: number | null;
   tipoComponente: string;
   especificacao: string;
   quantidade: number;

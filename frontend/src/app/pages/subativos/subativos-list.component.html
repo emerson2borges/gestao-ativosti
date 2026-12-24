@@ -23,7 +23,12 @@
         <td><strong>{{ item.tipoComponente }}</strong></td>
         <td>{{ item.especificacao }}</td>
         <td>{{ item.quantidade }}</td>
-        <td>{{ item.ativoPatrimonio || '-' }}</td>
+        <td>
+          <strong>{{ item.ativoPatrimonio || '-' }}</strong>
+          @if (item.ativoLocalizacaoNome) {
+            <span> — {{ item.ativoLocalizacaoNome }}</span>
+          }
+        </td>
         <td>{{ item.chamadoGlpi || '-' }}</td>
         <td class="text-center actions-cell">
           <button pButton icon="pi pi-pencil" class="p-button-rounded p-button-text p-button-sm" (click)="abrirModalEditar(item)"></button>
@@ -43,7 +48,12 @@
       </div>
       <div class="form-field">
         <label>Tipo de Componente *</label>
-        <input pInputText formControlName="tipoComponente" maxlength="50" placeholder="Ex: Memória RAM, SSD NVMe" />
+        <input pInputText formControlName="tipoComponente" maxlength="50" list="tipos-componente-sugestoes" placeholder="Ex: Placa-mãe, Memória RAM, Fonte" />
+        <datalist id="tipos-componente-sugestoes">
+          @for (tipo of tiposComponenteOptions; track tipo) {
+            <option [value]="tipo"></option>
+          }
+        </datalist>
       </div>
       <div class="form-field">
         <label>Quantidade *</label>

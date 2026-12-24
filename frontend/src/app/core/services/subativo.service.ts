@@ -18,6 +18,10 @@ export class SubativoService {
     return this.http.get<SubativoInternoResponse>(`${this.apiUrl}/${id}`);
   }
 
+  listarPorAtivo(ativoId: number): Observable<SubativoInternoResponse[]> {
+    return this.http.get<SubativoInternoResponse[]>(`${this.apiUrl}/por-ativo/${ativoId}`);
+  }
+
   criar(subativo: SubativoInternoRequest): Observable<SubativoInternoResponse> {
     return this.http.post<SubativoInternoResponse>(this.apiUrl, subativo);
   }
@@ -26,7 +30,13 @@ export class SubativoService {
     return this.http.put<SubativoInternoResponse>(`${this.apiUrl}/${id}`, subativo);
   }
 
-  deletar(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/${id}`);
+  deletar(id: number, devolverAoEstoque = false, chamadoGlpi?: string): Observable<void> {
+    const params: Record<string, string> = {
+      devolverAoEstoque: String(devolverAoEstoque)
+    };
+    if (chamadoGlpi) {
+      params['chamadoGlpi'] = chamadoGlpi;
+    }
+    return this.http.delete<void>(`${this.apiUrl}/${id}`, { params });
   }
 }

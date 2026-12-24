@@ -14,6 +14,10 @@ public class SubativoInterno {
     @JoinColumn(name = "ativo_id")
     private Ativo ativo;
 
+    @ManyToOne
+    @JoinColumn(name = "insumo_id")
+    private EstoqueInsumo insumo;
+
     @Column(name = "tipo_componente", nullable = false, length = 50)
     private String tipoComponente;
 
@@ -35,6 +39,9 @@ public class SubativoInterno {
 
     public Ativo getAtivo() { return ativo; }
     public void setAtivo(Ativo ativo) { this.ativo = ativo; }
+
+    public EstoqueInsumo getInsumo() { return insumo; }
+    public void setInsumo(EstoqueInsumo insumo) { this.insumo = insumo; }
 
     public String getTipoComponente() { return tipoComponente; }
     public void setTipoComponente(String tipoComponente) { this.tipoComponente = tipoComponente; }

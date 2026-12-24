@@ -13,7 +13,7 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { SubativoService } from '../../core/services/subativo.service';
 import { AtivoService } from '../../core/services/ativo.service';
-import { SubativoInternoRequest, SubativoInternoResponse } from '../../core/models/subativo.model';
+import { SubativoInternoRequest, SubativoInternoResponse, TIPOS_COMPONENTE_OPTIONS } from '../../core/models/subativo.model';
 import { AtivoResponse } from '../../core/models/ativo.model';
 
 @Component({
@@ -42,6 +42,8 @@ export class SubativosListComponent implements OnInit {
   private fb = inject(FormBuilder);
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
+
+  readonly tiposComponenteOptions = TIPOS_COMPONENTE_OPTIONS;
 
   subativos = signal<SubativoInternoResponse[]>([]);
   ativos = signal<AtivoResponse[]>([]);

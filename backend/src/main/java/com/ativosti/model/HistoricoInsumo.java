@@ -28,6 +28,9 @@ public class HistoricoInsumo {
     @Column(name = "chamado_glpi", length = 20)
     private String chamadoGlpi;
 
+    @Column(length = 255)
+    private String observacao;
+
     @Column(name = "data_movimentacao", nullable = false)
     private LocalDateTime dataMovimentacao;
 
@@ -60,6 +63,9 @@ public class HistoricoInsumo {
 
     public String getChamadoGlpi() { return chamadoGlpi; }
     public void setChamadoGlpi(String chamadoGlpi) { this.chamadoGlpi = chamadoGlpi; }
+
+    public String getObservacao() { return observacao; }
+    public void setObservacao(String observacao) { this.observacao = observacao; }
 
     public LocalDateTime getDataMovimentacao() { return dataMovimentacao; }
     public void setDataMovimentacao(LocalDateTime dataMovimentacao) { this.dataMovimentacao = dataMovimentacao; }

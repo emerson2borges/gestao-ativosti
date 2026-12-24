@@ -11,4 +11,5 @@ public interface SubativoInternoService {
     SubativoInternoResponseDTO criar(SubativoInternoRequestDTO dto);
     SubativoInternoResponseDTO atualizar(Long id, SubativoInternoRequestDTO dto);
     void deletar(Long id);
+    void deletar(Long id, boolean devolverAoEstoque, String chamadoGlpi);
 }

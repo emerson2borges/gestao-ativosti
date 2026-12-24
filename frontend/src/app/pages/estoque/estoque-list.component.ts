@@ -13,8 +13,12 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { EstoqueService } from '../../core/services/estoque.service';
 import { OrdemCompraService } from '../../core/services/ordem-compra.service';
+import { LocalizacaoService } from '../../core/services/localizacao.service';
+import { HistoricoService } from '../../core/services/historico.service';
 import { EstoqueInsumoRequest, EstoqueInsumoResponse } from '../../core/models/estoque-insumo.model';
 import { OrdemCompraResponse } from '../../core/models/ordem-compra.model';
+import { LocalizacaoResponse } from '../../core/models/localizacao.model';
+import { HistoricoInsumoRequest, HistoricoInsumoResponse } from '../../core/models/historico.model';
 
 @Component({
   selector: 'app-estoque-list',
@@ -39,16 +43,30 @@ import { OrdemCompraResponse } from '../../core/models/ordem-compra.model';
 export class EstoqueListComponent implements OnInit {
   private service = inject(EstoqueService);
   private ordemCompraService = inject(OrdemCompraService);
+  private localizacaoService = inject(LocalizacaoService);
+  private historicoService = inject(HistoricoService);
   private fb = inject(FormBuilder);
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
 
   estoque = signal<EstoqueInsumoResponse[]>([]);
   ordensCompra = signal<OrdemCompraResponse[]>([]);
+  localizacoes = signal<LocalizacaoResponse[]>([]);
+  historicoInsumo = signal<HistoricoInsumoResponse[]>([]);
+
   displayModal = false;
+  displayMovModal = false;
+  displayHistModal = false;
   isEdit = false;
   selectedId: number | null = null;
+  selectedInsumo = signal<EstoqueInsumoResponse | null>(null);
   form!: FormGroup;
+  movForm!: FormGroup;
+
+  tiposMovimentacao = [
+    { label: 'Saída (Uso / Empréstimo)', value: 'SAIDA' },
+    { label: 'Entrada (Reposição / Devolução)', value: 'ENTRADA' }
+  ];
 
   ngOnInit(): void {
     this.form = this.fb.group({
@@ -56,6 +74,13 @@ export class EstoqueListComponent implements OnInit {
       ordemCompraId: [null],
       quantidadeTotal: [0, [Validators.required, Validators.min(0)]],
       quantidadeDisponivel: [0, [Validators.required, Validators.min(0)]]
+    });
+    this.movForm = this.fb.group({
+      tipoMovimentacao: ['SAIDA', Validators.required],
+      quantidade: [1, [Validators.required, Validators.min(1)]],
+      localizacaoId: [null],
+      observacao: ['', Validators.maxLength(255)],
+      chamadoGlpi: ['', Validators.maxLength(20)]
     });
     this.carregar();
   }
@@ -78,6 +103,16 @@ export class EstoqueListComponent implements OnInit {
           severity: 'error',
           summary: 'Erro',
           detail: 'Não foi possível carregar as ordens de compra.'
+        });
+      }
+    });
+    this.localizacaoService.listar().subscribe({
+      next: (res) => this.localizacoes.set(res),
+      error: () => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: 'Não foi possível carregar as localizações.'
         });
       }
     });
@@ -137,6 +172,63 @@ export class EstoqueListComponent implements OnInit {
         }
       });
     }
+  }
+
+  abrirModalMovimentar(item: EstoqueInsumoResponse): void {
+    this.selectedInsumo.set(item);
+    this.movForm.reset({
+      tipoMovimentacao: 'SAIDA',
+      quantidade: 1,
+      localizacaoId: null,
+      observacao: '',
+      chamadoGlpi: ''
+    });
+    this.displayMovModal = true;
+  }
+
+  registrarMovimentacao(): void {
+    const insumo = this.selectedInsumo();
+    if (this.movForm.invalid || !insumo) return;
+
+    const req: HistoricoInsumoRequest = {
+      insumoId: insumo.id,
+      ...this.movForm.value
+    };
+
+    this.historicoService.registrarMovimentacaoInsumo(req).subscribe({
+      next: () => {
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Sucesso',
+          detail: 'Movimentação registrada com sucesso!'
+        });
+        this.displayMovModal = false;
+        this.carregar();
+      },
+      error: () => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: 'Não foi possível registrar a movimentação. Verifique a quantidade disponível.'
+        });
+      }
+    });
+  }
+
+  abrirModalHistorico(item: EstoqueInsumoResponse): void {
+    this.selectedInsumo.set(item);
+    this.historicoInsumo.set([]);
+    this.displayHistModal = true;
+    this.historicoService.listarHistoricoPorInsumo(item.id).subscribe({
+      next: (res) => this.historicoInsumo.set(res),
+      error: () => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: 'Não foi possível carregar o histórico do insumo.'
+        });
+      }
+    });
   }
 
   excluir(item: EstoqueInsumoResponse): void {

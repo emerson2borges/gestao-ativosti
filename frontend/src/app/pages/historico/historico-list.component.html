@@ -50,23 +50,25 @@
         <tr>
           <th>Data / Hora</th>
           <th>Insumo</th>
-          <th>Tipo Movimentação</th>
-          <th>Qtd. Alterada</th>
-          <th>Motivo</th>
+          <th>Tipo</th>
+          <th>Qtd.</th>
+          <th>Localização</th>
+          <th>Observação / Motivo</th>
           <th>Chamado GLPI</th>
         </tr>
       </ng-template>
       <ng-template pTemplate="body" let-item>
         <tr>
-          <td>{{ item.dataHora | date:'dd/MM/yyyy HH:mm' }}</td>
+          <td>{{ item.dataMovimentacao | date:'dd/MM/yyyy HH:mm' }}</td>
           <td><strong>{{ item.insumoNome || ('Insumo #' + item.insumoId) }}</strong></td>
           <td>
             <span [class.badge-entrada]="item.tipoMovimentacao === 'ENTRADA'" [class.badge-saida]="item.tipoMovimentacao === 'SAIDA'">
               {{ item.tipoMovimentacao }}
             </span>
           </td>
-          <td><strong>{{ item.quantidadeAlterada }}</strong></td>
-          <td>{{ item.motivo || '-' }}</td>
+          <td><strong>{{ item.quantidade }}</strong></td>
+          <td>{{ item.localizacaoNome || '-' }}</td>
+          <td>{{ item.observacao || '-' }}</td>
           <td><code>{{ item.chamadoGlpi || '-' }}</code></td>
         </tr>
       </ng-template>

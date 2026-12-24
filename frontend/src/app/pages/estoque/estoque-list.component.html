@@ -40,8 +40,10 @@
           }
         </td>
         <td class="text-center actions-cell">
-          <button pButton icon="pi pi-pencil" class="p-button-rounded p-button-text p-button-sm" (click)="abrirModalEditar(item)"></button>
-          <button pButton icon="pi pi-trash" class="p-button-rounded p-button-text p-button-danger p-button-sm" (click)="excluir(item)"></button>
+          <button pButton icon="pi pi-arrows-h" class="p-button-rounded p-button-text p-button-sm" title="Movimentar (Entrada/Saída)" (click)="abrirModalMovimentar(item)"></button>
+          <button pButton icon="pi pi-history" class="p-button-rounded p-button-text p-button-sm" title="Ver Histórico" (click)="abrirModalHistorico(item)"></button>
+          <button pButton icon="pi pi-pencil" class="p-button-rounded p-button-text p-button-sm" title="Editar" (click)="abrirModalEditar(item)"></button>
+          <button pButton icon="pi pi-trash" class="p-button-rounded p-button-text p-button-danger p-button-sm" title="Excluir" (click)="excluir(item)"></button>
         </td>
       </tr>
     </ng-template>
@@ -73,4 +75,69 @@
       <button pButton type="submit" [label]="isEdit ? 'Salvar' : 'Cadastrar'" [disabled]="form.invalid"></button>
     </div>
   </form>
+</p-dialog>
+
+<p-dialog [(visible)]="displayMovModal" [header]="'Movimentar: ' + (selectedInsumo()?.nomeItem || '')" [modal]="true" [style]="{ width: '520px' }">
+  <form [formGroup]="movForm" (ngSubmit)="registrarMovimentacao()">
+    <div class="form-grid">
+      <div class="form-field">
+        <label>Tipo de Movimentação *</label>
+        <p-select [options]="tiposMovimentacao" optionLabel="label" optionValue="value" formControlName="tipoMovimentacao" styleClass="w-full"></p-select>
+      </div>
+      <div class="form-field">
+        <label>Quantidade * (Disp.: {{ selectedInsumo()?.quantidadeDisponivel ?? 0 }})</label>
+        <input type="number" min="1" pInputText formControlName="quantidade" />
+      </div>
+      <div class="form-field full">
+        <label>Localização / Destino</label>
+        <p-select [options]="localizacoes()" optionLabel="nomePonto" optionValue="id" formControlName="localizacaoId" placeholder="Onde será usado / de onde veio..." [showClear]="true" styleClass="w-full"></p-select>
+      </div>
+      <div class="form-field full">
+        <label>Observação / Motivo</label>
+        <input pInputText formControlName="observacao" maxlength="255" placeholder="Ex: Empréstimo para luzes de natal na recepção" />
+      </div>
+      <div class="form-field full">
+        <label>Chamado GLPI</label>
+        <input pInputText formControlName="chamadoGlpi" maxlength="20" placeholder="Ex: 12345 (opcional)" />
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button pButton type="button" label="Cancelar" class="p-button-text" (click)="displayMovModal = false"></button>
+      <button pButton type="submit" label="Registrar Movimentação" [disabled]="movForm.invalid"></button>
+    </div>
+  </form>
+</p-dialog>
+
+<p-dialog [(visible)]="displayHistModal" [header]="'Histórico: ' + (selectedInsumo()?.nomeItem || '')" [modal]="true" [style]="{ width: '780px' }">
+  <p-table [value]="historicoInsumo()" [paginator]="true" [rows]="8" styleClass="p-datatable-striped">
+    <ng-template pTemplate="header">
+      <tr>
+        <th>Data / Hora</th>
+        <th>Tipo</th>
+        <th>Qtd.</th>
+        <th>Localização</th>
+        <th>Observação / Motivo</th>
+        <th>GLPI</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-mov>
+      <tr>
+        <td>{{ mov.dataMovimentacao | date:'dd/MM/yyyy HH:mm' }}</td>
+        <td>
+          <span [class.badge-ok]="mov.tipoMovimentacao === 'ENTRADA'" [class.badge-alert]="mov.tipoMovimentacao === 'SAIDA'">
+            {{ mov.tipoMovimentacao }}
+          </span>
+        </td>
+        <td><strong>{{ mov.quantidade }}</strong></td>
+        <td>{{ mov.localizacaoNome || '-' }}</td>
+        <td>{{ mov.observacao || '-' }}</td>
+        <td>{{ mov.chamadoGlpi || '-' }}</td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="6" class="text-center p-4">Nenhuma movimentação registrada para este insumo.</td>
+      </tr>
+    </ng-template>
+  </p-table>
 </p-dialog>

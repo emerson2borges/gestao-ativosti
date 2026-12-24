@@ -38,9 +38,7 @@ export class HistoricoListComponent implements OnInit {
 
     this.service.listarHistoricoInsumos().subscribe({
       next: (res) => this.historicoInsumos = res,
-      error: () => this.historicoInsumos = [
-        { id: 1, insumoId: 1, insumoNome: 'Cabo Patch Cord Cat6 2m', dataHora: '2026-02-08T10:15:00', tipoMovimentacao: 'SAIDA', quantidadeAlterada: 2, motivo: 'Instalação de ponto de rede', chamadoGlpi: 'GLPI-4480' }
-      ]
+      error: () => this.historicoInsumos = []
     });
   }
 }

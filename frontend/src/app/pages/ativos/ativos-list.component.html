@@ -43,6 +43,7 @@
           <app-status-badge [status]="ativo.status"></app-status-badge>
         </td>
         <td class="text-center actions-cell">
+          <button pButton icon="pi pi-box" class="p-button-rounded p-button-text p-button-sm" (click)="abrirModalComponentes(ativo)" title="Componentes internos"></button>
           <button pButton icon="pi pi-pencil" class="p-button-rounded p-button-text p-button-sm" (click)="abrirModalEditar(ativo)" title="Editar"></button>
           <button pButton icon="pi pi-trash" class="p-button-rounded p-button-text p-button-danger p-button-sm" (click)="excluirAtivo(ativo)" title="Excluir"></button>
         </td>
@@ -66,6 +67,21 @@
 
   <form [formGroup]="formAtivo" (ngSubmit)="salvarAtivo()">
     <div class="form-grid">
+      <div class="form-field full-width">
+        <label for="insumoIdComp">Item do Estoque (opcional — baixa automática)</label>
+        <p-select
+          id="insumoIdComp"
+          [options]="insumosOptions()"
+          optionLabel="label"
+          optionValue="id"
+          formControlName="insumoId"
+          [showClear]="true"
+          placeholder="Selecione um item do estoque para descontar o saldo..."
+          (onChange)="onInsumoChange($event.value)"
+          styleClass="w-full">
+        </p-select>
+      </div>
+
       <div class="form-field">
         <label for="patrimonio">Número de Patrimônio *</label>
         <input id="patrimonio" type="text" pInputText formControlName="patrimonio" maxlength="50" placeholder="Ex: PAT-2026-101" />
@@ -140,4 +156,109 @@
       <button pButton type="submit" [label]="isEdit ? 'Salvar Alterações' : 'Cadastrar'" [disabled]="formAtivo.invalid"></button>
     </div>
   </form>
+</p-dialog>
+
+<!-- Modal de Componentes (Subativos) do Ativo -->
+<p-dialog
+  [(visible)]="displayCompModal"
+  [header]="'Componentes de ' + (selectedAtivo()?.patrimonio || '') + (selectedAtivo()?.tipoNome ? ' (' + selectedAtivo()?.tipoNome + ')' : '')"
+  [modal]="true"
+  [style]="{ width: '760px' }"
+  styleClass="custom-dialog">
+
+  <form [formGroup]="formComponente" (ngSubmit)="adicionarComponente()">
+    <div class="form-grid">
+      <div class="form-field full-width">
+        <label for="insumoIdComp">Item do Estoque (opcional — baixa automática)</label>
+        <p-select
+          id="insumoIdComp"
+          [options]="insumosOptions()"
+          optionLabel="label"
+          optionValue="id"
+          formControlName="insumoId"
+          [showClear]="true"
+          placeholder="Selecione um item do estoque para descontar o saldo..."
+          (onChange)="onInsumoChange($event.value)"
+          styleClass="w-full">
+        </p-select>
+      </div>
+
+      <div class="form-field">
+        <label for="tipoComponente">Tipo de Componente *</label>
+        <input id="tipoComponente" type="text" pInputText formControlName="tipoComponente" maxlength="50" list="tipos-componente-sugestoes" placeholder="Ex: Placa-mãe, Memória RAM, Fonte" />
+        <datalist id="tipos-componente-sugestoes">
+          @for (tipo of tiposComponenteOptions; track tipo) {
+            <option [value]="tipo"></option>
+          }
+        </datalist>
+      </div>
+
+      <div class="form-field">
+        <label for="quantidadeComp">Quantidade *</label>
+        <input id="quantidadeComp" type="number" min="1" pInputText formControlName="quantidade" />
+      </div>
+
+      <div class="form-field full-width">
+        <label for="especificacaoComp">Especificação *</label>
+        <input id="especificacaoComp" type="text" pInputText formControlName="especificacao" maxlength="150" placeholder="Ex: 16GB DDR4 3200MHz Kingston" />
+      </div>
+
+      <div class="form-field full-width">
+        <label for="chamadoGlpiComp">Chamado GLPI (opcional)</label>
+        <input id="chamadoGlpiComp" type="text" pInputText formControlName="chamadoGlpi" maxlength="20" placeholder="Ex: 12345" />
+      </div>
+    </div>
+
+    <div class="dialog-footer">
+      <button pButton type="submit" label="Adicionar Componente" icon="pi pi-plus" [disabled]="formComponente.invalid"></button>
+    </div>
+  </form>
+
+  <p-table [value]="componentes()" styleClass="p-datatable-striped">
+    <ng-template pTemplate="header">
+      <tr>
+        <th>Tipo</th>
+        <th>Especificação</th>
+        <th>Origem</th>
+        <th>Qtd.</th>
+        <th>GLPI</th>
+        <th class="text-center">Ações</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-comp>
+      <tr>
+        <td><strong>{{ comp.tipoComponente }}</strong></td>
+        <td>{{ comp.especificacao }}</td>
+        <td>{{ comp.insumoNome || 'Manual' }}</td>
+        <td>{{ comp.quantidade }}</td>
+        <td>{{ comp.chamadoGlpi || '-' }}</td>
+        <td class="text-center actions-cell">
+          <button pButton icon="pi pi-trash" class="p-button-rounded p-button-text p-button-danger p-button-sm" (click)="removerComponente(comp)" title="Remover"></button>
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="6" class="text-center p-4 text-muted">Nenhum componente cadastrado para este ativo.</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</p-dialog>
+
+<!-- Modal de Confirmação de Remoção de Componente vinculado ao Estoque -->
+<p-dialog
+  [(visible)]="displayRemoverCompModal"
+  header="Remover Componente"
+  [modal]="true"
+  [style]="{ width: '480px' }">
+  <p>
+    O componente <strong>{{ compParaRemover()?.tipoComponente }}</strong> ({{ compParaRemover()?.quantidade }} un)
+    veio do estoque (<strong>{{ compParaRemover()?.insumoNome }}</strong>).
+  </p>
+  <p>O que deseja fazer com a quantidade?</p>
+  <div class="dialog-footer">
+    <button pButton type="button" label="Cancelar" class="p-button-text" (click)="displayRemoverCompModal = false"></button>
+    <button pButton type="button" label="Descartar (não devolver)" class="p-button-danger p-button-outlined" (click)="confirmarRemocaoComponente(false)"></button>
+    <button pButton type="button" label="Devolver ao estoque" icon="pi pi-replay" (click)="confirmarRemocaoComponente(true)"></button>
+  </div>
 </p-dialog>
