@@ -72,21 +72,6 @@
 
   <form [formGroup]="formAtivo" (ngSubmit)="salvarAtivo()">
     <div class="form-grid">
-      <div class="form-field full-width">
-        <label for="estoqueSubativoIdComp">Peça do Estoque de Subativos (opcional — baixa automática)</label>
-        <p-select
-          id="estoqueSubativoIdComp"
-          [options]="estoqueSubativosOptions()"
-          optionLabel="label"
-          optionValue="id"
-          formControlName="estoqueSubativoId"
-          [showClear]="true"
-          placeholder="Selecione uma peça do estoque de subativos..."
-          (onChange)="onEstoqueSubativoChange($event.value)"
-          styleClass="w-full">
-        </p-select>
-      </div>
-
       <div class="form-field">
         <label for="patrimonio">Número de Patrimônio *</label>
         <input id="patrimonio" type="text" pInputText formControlName="patrimonio" maxlength="50" placeholder="Ex: PAT-2026-101" />

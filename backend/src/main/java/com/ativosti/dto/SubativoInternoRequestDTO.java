@@ -7,7 +7,6 @@ import jakarta.validation.constraints.Size;
 
 public class SubativoInternoRequestDTO {
 
-    @NotNull(message = "ID do ativo é obrigatório")
     private Long ativoId;
 
     private Long estoqueSubativoId;

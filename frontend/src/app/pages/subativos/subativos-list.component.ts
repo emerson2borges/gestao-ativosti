@@ -5,16 +5,13 @@ import { TableModule } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
-import { SelectModule } from 'primeng/select';
 import { ToastModule } from 'primeng/toast';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
 
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { SubativoService } from '../../core/services/subativo.service';
-import { AtivoService } from '../../core/services/ativo.service';
 import { SubativoInternoRequest, SubativoInternoResponse, TIPOS_COMPONENTE_OPTIONS } from '../../core/models/subativo.model';
-import { AtivoResponse } from '../../core/models/ativo.model';
 
 @Component({
   selector: 'app-subativos-list',
@@ -27,7 +24,6 @@ import { AtivoResponse } from '../../core/models/ativo.model';
     ButtonModule,
     DialogModule,
     InputTextModule,
-    SelectModule,
     ToastModule,
     ConfirmDialogModule,
     PageHeaderComponent
@@ -38,7 +34,6 @@ import { AtivoResponse } from '../../core/models/ativo.model';
 })
 export class SubativosListComponent implements OnInit {
   private service = inject(SubativoService);
-  private ativoService = inject(AtivoService);
   private fb = inject(FormBuilder);
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
@@ -46,7 +41,6 @@ export class SubativosListComponent implements OnInit {
   readonly tiposComponenteOptions = TIPOS_COMPONENTE_OPTIONS;
 
   subativos = signal<SubativoInternoResponse[]>([]);
-  ativos = signal<AtivoResponse[]>([]);
   displayModal = false;
   isEdit = false;
   selectedId: number | null = null;
@@ -54,7 +48,7 @@ export class SubativosListComponent implements OnInit {
 
   ngOnInit(): void {
     this.form = this.fb.group({
-      ativoId: [null, Validators.required],
+      ativoId: [null],
       tipoComponente: ['', [Validators.required, Validators.maxLength(50)]],
       especificacao: ['', [Validators.required, Validators.maxLength(150)]],
       quantidade: [1, [Validators.required, Validators.min(1)]],
@@ -74,22 +68,12 @@ export class SubativosListComponent implements OnInit {
         });
       }
     });
-    this.ativoService.listar().subscribe({
-      next: (res) => this.ativos.set(res),
-      error: () => {
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Erro',
-          detail: 'Não foi possível carregar os ativos.'
-        });
-      }
-    });
   }
 
   abrirModalNovo(): void {
     this.isEdit = false;
     this.selectedId = null;
-    this.form.reset({ quantidade: 1 });
+    this.form.reset({ ativoId: null, quantidade: 1 });
     this.displayModal = true;
   }
 
@@ -97,7 +81,7 @@ export class SubativosListComponent implements OnInit {
     this.isEdit = true;
     this.selectedId = item.id;
     this.form.patchValue({
-      ativoId: item.ativoId,
+      ativoId: item.ativoId ?? null,
       tipoComponente: item.tipoComponente,
       especificacao: item.especificacao,
       quantidade: item.quantidade,

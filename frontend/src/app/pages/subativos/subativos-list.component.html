@@ -45,10 +45,6 @@
 <p-dialog [(visible)]="displayModal" [header]="isEdit ? 'Editar Subativo' : 'Cadastrar Subativo Interno'" [modal]="true" [style]="{ width: '550px' }">
   <form [formGroup]="form" (ngSubmit)="salvar()">
     <div class="form-grid">
-      <div class="form-field full">
-        <label>Ativo (Equipamento) *</label>
-        <p-select [options]="ativos()" optionLabel="patrimonio" optionValue="id" formControlName="ativoId" placeholder="Selecione o ativo..." styleClass="w-full"></p-select>
-      </div>
       <div class="form-field">
         <label>Tipo de Componente *</label>
         <input pInputText formControlName="tipoComponente" maxlength="50" list="tipos-componente-sugestoes" placeholder="Ex: Placa-mãe, Memória RAM, Fonte" />

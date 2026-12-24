@@ -74,8 +74,11 @@ public class SubativoInternoServiceImpl implements SubativoInternoService {
     @Override
     @Transactional
     public SubativoInternoResponseDTO criar(SubativoInternoRequestDTO dto) {
-        Ativo ativo = ativoRepository.findById(dto.getAtivoId())
-                .orElseThrow(() -> MessageUtils.notFound("Ativo", dto.getAtivoId()));
+        Ativo ativo = null;
+        if (dto.getAtivoId() != null) {
+            ativo = ativoRepository.findById(dto.getAtivoId())
+                    .orElseThrow(() -> MessageUtils.notFound("Ativo", dto.getAtivoId()));
+        }
 
         SubativoInterno subativo = new SubativoInterno();
         subativo.setAtivo(ativo);
@@ -102,7 +105,9 @@ public class SubativoInternoServiceImpl implements SubativoInternoService {
             historico.setTipoMovimentacao("INSTALACAO");
             historico.setQuantidade(dto.getQuantidade());
             historico.setChamadoGlpi(dto.getChamadoGlpi());
-            historico.setObservacao("Instalado no ativo " + ativo.getPatrimonio());
+            historico.setObservacao(ativo != null
+                    ? "Instalado no ativo " + ativo.getPatrimonio()
+                    : "Retirado do estoque sem ativo vinculado");
             historico.setUsuarioId(1L);
             historicoSubativoRepository.save(historico);
 
@@ -119,8 +124,11 @@ public class SubativoInternoServiceImpl implements SubativoInternoService {
         SubativoInterno subativo = subativoInternoRepository.findById(id)
                 .orElseThrow(() -> MessageUtils.notFound("Subativo interno", id));
 
-        Ativo ativo = ativoRepository.findById(dto.getAtivoId())
-                .orElseThrow(() -> MessageUtils.notFound("Ativo", dto.getAtivoId()));
+        Ativo ativo = null;
+        if (dto.getAtivoId() != null) {
+            ativo = ativoRepository.findById(dto.getAtivoId())
+                    .orElseThrow(() -> MessageUtils.notFound("Ativo", dto.getAtivoId()));
+        }
 
         subativo.setAtivo(ativo);
         subativo.setTipoComponente(dto.getTipoComponente());

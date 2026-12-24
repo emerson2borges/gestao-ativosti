@@ -12,7 +12,7 @@ export const TIPOS_COMPONENTE_OPTIONS: readonly TipoComponente[] = Object.values
 
 export interface SubativoInternoResponse {
   id: number;
-  ativoId: number;
+  ativoId?: number | null;
   ativoPatrimonio?: string;
   ativoLocalizacaoNome?: string;
   ativoCidadeNome?: string;
@@ -25,7 +25,7 @@ export interface SubativoInternoResponse {
 }
 
 export interface SubativoInternoRequest {
-  ativoId: number;
+  ativoId?: number | null;
   estoqueSubativoId?: number | null;
   tipoComponente: string;
   especificacao: string;
