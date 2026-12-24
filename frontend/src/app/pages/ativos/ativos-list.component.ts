@@ -23,7 +23,7 @@ import { EstoqueSubativoService } from '../../core/services/estoque-subativo.ser
 import { AtivoRequest, AtivoResponse } from '../../core/models/ativo.model';
 import { TipoAtivoResponse } from '../../core/models/tipo-ativo.model';
 import { LocalizacaoResponse } from '../../core/models/localizacao.model';
-import { OrdemCompraResponse } from '../../core/models/ordem-compra.model';
+import { OrdemCompraRequest, OrdemCompraResponse } from '../../core/models/ordem-compra.model';
 import { SubativoInternoRequest, SubativoInternoResponse, TIPOS_COMPONENTE_OPTIONS } from '../../core/models/subativo.model';
 import { EstoqueSubativoResponse } from '../../core/models/estoque-subativo.model';
 
@@ -89,11 +89,15 @@ export class AtivosListComponent implements OnInit {
   displayModal = false;
   displayCompModal = false;
   displayRemoverCompModal = false;
+  displayNovaOcModal = false;
+  salvandoOc = false;
+  selectedOcFile: File | null = null;
   isEdit = false;
   selectedId: number | null = null;
 
   formAtivo!: FormGroup;
   formComponente!: FormGroup;
+  formNovaOc!: FormGroup;
 
   readonly tiposComponenteOptions = TIPOS_COMPONENTE_OPTIONS;
 
@@ -125,6 +129,11 @@ export class AtivosListComponent implements OnInit {
       especificacao: ['', [Validators.required, Validators.maxLength(150)]],
       quantidade: [1, [Validators.required, Validators.min(1)]],
       chamadoGlpi: ['', Validators.maxLength(20)]
+    });
+    this.formNovaOc = this.fb.group({
+      numeroOc: ['', [Validators.required, Validators.maxLength(50)]],
+      fornecedor: ['', [Validators.required, Validators.maxLength(150)]],
+      dataCompra: ['', Validators.required]
     });
   }
 
@@ -199,6 +208,76 @@ export class AtivosListComponent implements OnInit {
       ordemCompraId: ativo.ordemCompraId ?? null
     });
     this.displayModal = true;
+  }
+
+  abrirModalNovaOc(): void {
+    this.selectedOcFile = null;
+    this.formNovaOc.reset({
+      numeroOc: '',
+      fornecedor: '',
+      dataCompra: ''
+    });
+    this.displayNovaOcModal = true;
+  }
+
+  onOcFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.selectedOcFile = input.files && input.files.length > 0 ? input.files[0] : null;
+  }
+
+  salvarNovaOc(): void {
+    if (this.formNovaOc.invalid || this.salvandoOc) return;
+
+    this.salvandoOc = true;
+
+    if (this.selectedOcFile) {
+      this.ordemCompraService.uploadArquivo(this.selectedOcFile).subscribe({
+        next: (res) => {
+          const req: OrdemCompraRequest = {
+            ...this.formNovaOc.value,
+            arquivoPath: res.arquivoPath
+          };
+          this.persistirNovaOc(req);
+        },
+        error: () => {
+          this.salvandoOc = false;
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Erro',
+            detail: 'Não foi possível enviar o arquivo da ordem de compra.'
+          });
+        }
+      });
+    } else {
+      const req: OrdemCompraRequest = {
+        ...this.formNovaOc.value
+      };
+      this.persistirNovaOc(req);
+    }
+  }
+
+  private persistirNovaOc(req: OrdemCompraRequest): void {
+    this.ordemCompraService.criar(req).subscribe({
+      next: (novaOc) => {
+        this.salvandoOc = false;
+        this.ordensCompra.update(lista => [...lista, novaOc]);
+        this.formAtivo.patchValue({ ordemCompraId: novaOc.id });
+        this.displayNovaOcModal = false;
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Sucesso',
+          detail: `Ordem de compra "${novaOc.numeroOc}" cadastrada e vinculada!`
+        });
+      },
+      error: () => {
+        this.salvandoOc = false;
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: 'Não foi possível cadastrar a ordem de compra.'
+        });
+      }
+    });
   }
 
   salvarAtivo(): void {

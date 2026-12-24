@@ -68,6 +68,40 @@
   border-top: 1px solid #e2e8f0;
 }
 
+.select-with-action {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  p-select {
+    flex: 1;
+    min-width: 0;
+  }
+
+  button {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}
+
+.empty-oc-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px dashed #cbd5e1;
+  border-radius: 6px;
+  background-color: #f8fafc;
+  color: #64748b;
+  font-size: 0.875rem;
+
+  button {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}
+
 .w-full {
   width: 100%;
 }
