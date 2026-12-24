@@ -28,6 +28,9 @@
           @if (item.ativoLocalizacaoNome) {
             <span> — {{ item.ativoLocalizacaoNome }}</span>
           }
+          @if (item.ativoCidadeNome) {
+            <span> ({{ item.ativoCidadeNome }})</span>
+          }
         </td>
         <td>{{ item.chamadoGlpi || '-' }}</td>
         <td class="text-center actions-cell">

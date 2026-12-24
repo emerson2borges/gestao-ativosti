@@ -219,6 +219,9 @@ public class AtivoServiceImpl implements AtivoService {
 
         dto.setLocalizacaoId(ativo.getLocalizacao().getId());
         dto.setLocalizacaoNome(ativo.getLocalizacao().getNomePonto());
+        if (ativo.getLocalizacao().getCidade() != null) {
+            dto.setCidadeNome(ativo.getLocalizacao().getCidade().getNome());
+        }
 
         if (ativo.getOrdemCompra() != null) {
             dto.setOrdemCompraId(ativo.getOrdemCompra().getId());

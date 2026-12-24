@@ -33,6 +33,11 @@ public class SubativoInternoController {
         return subativoInternoService.buscarPorAtivo(ativoId);
     }
 
+    @GetMapping("/por-estoque/{estoqueSubativoId}")
+    public List<SubativoInternoResponseDTO> buscarPorEstoqueSubativo(@PathVariable Long estoqueSubativoId) {
+        return subativoInternoService.buscarPorEstoqueSubativo(estoqueSubativoId);
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public SubativoInternoResponseDTO criar(@Valid @RequestBody SubativoInternoRequestDTO dto) {

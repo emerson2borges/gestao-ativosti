@@ -10,7 +10,7 @@ public class SubativoInternoRequestDTO {
     @NotNull(message = "ID do ativo é obrigatório")
     private Long ativoId;
 
-    private Long insumoId;
+    private Long estoqueSubativoId;
 
     @NotBlank(message = "Tipo do componente é obrigatório")
     @Size(max = 50, message = "Tipo deve ter no máximo 50 caracteres")
@@ -31,8 +31,8 @@ public class SubativoInternoRequestDTO {
     public Long getAtivoId() { return ativoId; }
     public void setAtivoId(Long ativoId) { this.ativoId = ativoId; }
 
-    public Long getInsumoId() { return insumoId; }
-    public void setInsumoId(Long insumoId) { this.insumoId = insumoId; }
+    public Long getEstoqueSubativoId() { return estoqueSubativoId; }
+    public void setEstoqueSubativoId(Long estoqueSubativoId) { this.estoqueSubativoId = estoqueSubativoId; }
 
     public String getTipoComponente() { return tipoComponente; }
     public void setTipoComponente(String tipoComponente) { this.tipoComponente = tipoComponente; }

@@ -15,8 +15,9 @@ export interface SubativoInternoResponse {
   ativoId: number;
   ativoPatrimonio?: string;
   ativoLocalizacaoNome?: string;
-  insumoId?: number | null;
-  insumoNome?: string;
+  ativoCidadeNome?: string;
+  estoqueSubativoId?: number | null;
+  estoqueSubativoDescricao?: string;
   tipoComponente: string;
   especificacao: string;
   quantidade: number;
@@ -25,7 +26,7 @@ export interface SubativoInternoResponse {
 
 export interface SubativoInternoRequest {
   ativoId: number;
-  insumoId?: number | null;
+  estoqueSubativoId?: number | null;
   tipoComponente: string;
   especificacao: string;
   quantidade: number;

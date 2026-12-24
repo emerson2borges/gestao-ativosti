@@ -6,8 +6,9 @@ public class SubativoInternoResponseDTO {
     private Long ativoId;
     private String ativoPatrimonio;
     private String ativoLocalizacaoNome;
-    private Long insumoId;
-    private String insumoNome;
+    private String ativoCidadeNome;
+    private Long estoqueSubativoId;
+    private String estoqueSubativoDescricao;
     private String tipoComponente;
     private String especificacao;
     private Integer quantidade;
@@ -16,14 +17,15 @@ public class SubativoInternoResponseDTO {
     public SubativoInternoResponseDTO() {}
 
     public SubativoInternoResponseDTO(Long id, Long ativoId, String ativoPatrimonio, String ativoLocalizacaoNome,
-                                      Long insumoId, String insumoNome, String tipoComponente,
-                                      String especificacao, Integer quantidade, String chamadoGlpi) {
+                                      String ativoCidadeNome, Long estoqueSubativoId, String estoqueSubativoDescricao,
+                                      String tipoComponente, String especificacao, Integer quantidade, String chamadoGlpi) {
         this.id = id;
         this.ativoId = ativoId;
         this.ativoPatrimonio = ativoPatrimonio;
         this.ativoLocalizacaoNome = ativoLocalizacaoNome;
-        this.insumoId = insumoId;
-        this.insumoNome = insumoNome;
+        this.ativoCidadeNome = ativoCidadeNome;
+        this.estoqueSubativoId = estoqueSubativoId;
+        this.estoqueSubativoDescricao = estoqueSubativoDescricao;
         this.tipoComponente = tipoComponente;
         this.especificacao = especificacao;
         this.quantidade = quantidade;
@@ -43,11 +45,14 @@ public class SubativoInternoResponseDTO {
     public String getAtivoLocalizacaoNome() { return ativoLocalizacaoNome; }
     public void setAtivoLocalizacaoNome(String ativoLocalizacaoNome) { this.ativoLocalizacaoNome = ativoLocalizacaoNome; }
 
-    public Long getInsumoId() { return insumoId; }
-    public void setInsumoId(Long insumoId) { this.insumoId = insumoId; }
+    public String getAtivoCidadeNome() { return ativoCidadeNome; }
+    public void setAtivoCidadeNome(String ativoCidadeNome) { this.ativoCidadeNome = ativoCidadeNome; }
 
-    public String getInsumoNome() { return insumoNome; }
-    public void setInsumoNome(String insumoNome) { this.insumoNome = insumoNome; }
+    public Long getEstoqueSubativoId() { return estoqueSubativoId; }
+    public void setEstoqueSubativoId(Long estoqueSubativoId) { this.estoqueSubativoId = estoqueSubativoId; }
+
+    public String getEstoqueSubativoDescricao() { return estoqueSubativoDescricao; }
+    public void setEstoqueSubativoDescricao(String estoqueSubativoDescricao) { this.estoqueSubativoDescricao = estoqueSubativoDescricao; }
 
     public String getTipoComponente() { return tipoComponente; }
     public void setTipoComponente(String tipoComponente) { this.tipoComponente = tipoComponente; }

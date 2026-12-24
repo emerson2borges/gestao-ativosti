@@ -27,7 +27,7 @@
         <th pSortableColumn="tipoNome">Tipo de Ativo <p-sortIcon field="tipoNome"></p-sortIcon></th>
         <th pSortableColumn="hostnameAtual">Hostname <p-sortIcon field="hostnameAtual"></p-sortIcon></th>
         <th pSortableColumn="responsavel">Responsável <p-sortIcon field="responsavel"></p-sortIcon></th>
-        <th pSortableColumn="localizacaoNome">Localização <p-sortIcon field="localizacaoNome"></p-sortIcon></th>
+        <th pSortableColumn="localizacaoNome">Localização / Cidade <p-sortIcon field="localizacaoNome"></p-sortIcon></th>
         <th pSortableColumn="status">Status <p-sortIcon field="status"></p-sortIcon></th>
         <th class="text-center">Ações</th>
       </tr>
@@ -38,7 +38,12 @@
         <td>{{ ativo.tipoNome || 'N/A' }}</td>
         <td>{{ ativo.hostnameAtual || '-' }}</td>
         <td>{{ ativo.responsavel || 'Sem responsável' }}</td>
-        <td>{{ ativo.localizacaoNome || 'N/A' }}</td>
+        <td>
+          {{ ativo.localizacaoNome || 'N/A' }}
+          @if (ativo.cidadeNome) {
+            <span> — {{ ativo.cidadeNome }}</span>
+          }
+        </td>
         <td>
           <app-status-badge [status]="ativo.status"></app-status-badge>
         </td>
@@ -68,16 +73,16 @@
   <form [formGroup]="formAtivo" (ngSubmit)="salvarAtivo()">
     <div class="form-grid">
       <div class="form-field full-width">
-        <label for="insumoIdComp">Item do Estoque (opcional — baixa automática)</label>
+        <label for="estoqueSubativoIdComp">Peça do Estoque de Subativos (opcional — baixa automática)</label>
         <p-select
-          id="insumoIdComp"
-          [options]="insumosOptions()"
+          id="estoqueSubativoIdComp"
+          [options]="estoqueSubativosOptions()"
           optionLabel="label"
           optionValue="id"
-          formControlName="insumoId"
+          formControlName="estoqueSubativoId"
           [showClear]="true"
-          placeholder="Selecione um item do estoque para descontar o saldo..."
-          (onChange)="onInsumoChange($event.value)"
+          placeholder="Selecione uma peça do estoque de subativos..."
+          (onChange)="onEstoqueSubativoChange($event.value)"
           styleClass="w-full">
         </p-select>
       </div>
@@ -169,16 +174,16 @@
   <form [formGroup]="formComponente" (ngSubmit)="adicionarComponente()">
     <div class="form-grid">
       <div class="form-field full-width">
-        <label for="insumoIdComp">Item do Estoque (opcional — baixa automática)</label>
+        <label for="estoqueSubativoIdComp">Peça do Estoque de Subativos (opcional — baixa automática)</label>
         <p-select
-          id="insumoIdComp"
-          [options]="insumosOptions()"
+          id="estoqueSubativoIdComp"
+          [options]="estoqueSubativosOptions()"
           optionLabel="label"
           optionValue="id"
-          formControlName="insumoId"
+          formControlName="estoqueSubativoId"
           [showClear]="true"
-          placeholder="Selecione um item do estoque para descontar o saldo..."
-          (onChange)="onInsumoChange($event.value)"
+          placeholder="Selecione uma peça do estoque de subativos..."
+          (onChange)="onEstoqueSubativoChange($event.value)"
           styleClass="w-full">
         </p-select>
       </div>
@@ -229,7 +234,7 @@
       <tr>
         <td><strong>{{ comp.tipoComponente }}</strong></td>
         <td>{{ comp.especificacao }}</td>
-        <td>{{ comp.insumoNome || 'Manual' }}</td>
+        <td>{{ comp.estoqueSubativoDescricao || 'Manual' }}</td>
         <td>{{ comp.quantidade }}</td>
         <td>{{ comp.chamadoGlpi || '-' }}</td>
         <td class="text-center actions-cell">
@@ -253,7 +258,7 @@
   [style]="{ width: '480px' }">
   <p>
     O componente <strong>{{ compParaRemover()?.tipoComponente }}</strong> ({{ compParaRemover()?.quantidade }} un)
-    veio do estoque (<strong>{{ compParaRemover()?.insumoNome }}</strong>).
+    veio do estoque de subativos (<strong>{{ compParaRemover()?.estoqueSubativoDescricao }}</strong>).
   </p>
   <p>O que deseja fazer com a quantidade?</p>
   <div class="dialog-footer">

@@ -8,6 +8,7 @@ export interface AtivoResponse {
   tipoNome?: string;
   localizacaoId?: number;
   localizacaoNome?: string;
+  cidadeNome?: string;
   ordemCompraId?: number;
   ordemCompraNumero?: string;
 }

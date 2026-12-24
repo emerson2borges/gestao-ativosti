@@ -12,13 +12,19 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { EstoqueService } from '../../core/services/estoque.service';
+import { EstoqueSubativoService } from '../../core/services/estoque-subativo.service';
+import { AtivoService } from '../../core/services/ativo.service';
 import { OrdemCompraService } from '../../core/services/ordem-compra.service';
 import { LocalizacaoService } from '../../core/services/localizacao.service';
 import { HistoricoService } from '../../core/services/historico.service';
+import { SubativoService } from '../../core/services/subativo.service';
 import { EstoqueInsumoRequest, EstoqueInsumoResponse } from '../../core/models/estoque-insumo.model';
+import { EstoqueSubativoRequest, EstoqueSubativoResponse, HistoricoSubativoResponse } from '../../core/models/estoque-subativo.model';
+import { AtivoResponse } from '../../core/models/ativo.model';
 import { OrdemCompraResponse } from '../../core/models/ordem-compra.model';
 import { LocalizacaoResponse } from '../../core/models/localizacao.model';
 import { HistoricoInsumoRequest, HistoricoInsumoResponse } from '../../core/models/historico.model';
+import { SubativoInternoResponse, TIPOS_COMPONENTE_OPTIONS } from '../../core/models/subativo.model';
 
 @Component({
   selector: 'app-estoque-list',
@@ -42,6 +48,9 @@ import { HistoricoInsumoRequest, HistoricoInsumoResponse } from '../../core/mode
 })
 export class EstoqueListComponent implements OnInit {
   private service = inject(EstoqueService);
+  private estoqueSubativoService = inject(EstoqueSubativoService);
+  private ativoService = inject(AtivoService);
+  private subativoService = inject(SubativoService);
   private ordemCompraService = inject(OrdemCompraService);
   private localizacaoService = inject(LocalizacaoService);
   private historicoService = inject(HistoricoService);
@@ -49,19 +58,33 @@ export class EstoqueListComponent implements OnInit {
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
 
+  readonly tiposComponenteOptions = TIPOS_COMPONENTE_OPTIONS;
+  activeTab = signal<'insumos' | 'subativos' | 'ativos'>('insumos');
+
   estoque = signal<EstoqueInsumoResponse[]>([]);
+  estoqueSubativos = signal<EstoqueSubativoResponse[]>([]);
+  ativosEmEstoque = signal<AtivoResponse[]>([]);
   ordensCompra = signal<OrdemCompraResponse[]>([]);
   localizacoes = signal<LocalizacaoResponse[]>([]);
   historicoInsumo = signal<HistoricoInsumoResponse[]>([]);
+  historicoSubativo = signal<HistoricoSubativoResponse[]>([]);
+  usosSubativo = signal<SubativoInternoResponse[]>([]);
 
   displayModal = false;
   displayMovModal = false;
   displayHistModal = false;
+  displaySubModal = false;
+  displaySubHistModal = false;
+  displaySubUsosModal = false;
   isEdit = false;
+  isEditSub = false;
   selectedId: number | null = null;
+  selectedSubId: number | null = null;
   selectedInsumo = signal<EstoqueInsumoResponse | null>(null);
+  selectedSubativo = signal<EstoqueSubativoResponse | null>(null);
   form!: FormGroup;
   movForm!: FormGroup;
+  subForm!: FormGroup;
 
   tiposMovimentacao = [
     { label: 'Saída (Uso / Empréstimo)', value: 'SAIDA' },
@@ -81,6 +104,13 @@ export class EstoqueListComponent implements OnInit {
       localizacaoId: [null],
       observacao: ['', Validators.maxLength(255)],
       chamadoGlpi: ['', Validators.maxLength(20)]
+    });
+    this.subForm = this.fb.group({
+      tipoComponente: ['', [Validators.required, Validators.maxLength(50)]],
+      especificacao: ['', [Validators.required, Validators.maxLength(150)]],
+      ordemCompraId: [null],
+      quantidadeTotal: [0, [Validators.required, Validators.min(0)]],
+      quantidadeDisponivel: [0, [Validators.required, Validators.min(0)]]
     });
     this.carregar();
   }
@@ -114,6 +144,121 @@ export class EstoqueListComponent implements OnInit {
           summary: 'Erro',
           detail: 'Não foi possível carregar as localizações.'
         });
+      }
+    });
+    this.estoqueSubativoService.listar().subscribe({
+      next: (res) => this.estoqueSubativos.set(res),
+      error: () => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: 'Não foi possível carregar o estoque de subativos.'
+        });
+      }
+    });
+    this.ativoService.listar().subscribe({
+      next: (res) => this.ativosEmEstoque.set(res.filter(a => a.status === 'Estoque Sede')),
+      error: () => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: 'Não foi possível carregar os ativos em estoque.'
+        });
+      }
+    });
+  }
+
+  abrirModalNovoSubativo(): void {
+    this.isEditSub = false;
+    this.selectedSubId = null;
+    this.subForm.reset({ quantidadeTotal: 0, quantidadeDisponivel: 0, ordemCompraId: null });
+    this.displaySubModal = true;
+  }
+
+  abrirModalEditarSubativo(item: EstoqueSubativoResponse): void {
+    this.isEditSub = true;
+    this.selectedSubId = item.id;
+    this.subForm.patchValue({
+      tipoComponente: item.tipoComponente,
+      especificacao: item.especificacao,
+      ordemCompraId: item.ordemCompraId ?? null,
+      quantidadeTotal: item.quantidadeTotal,
+      quantidadeDisponivel: item.quantidadeDisponivel
+    });
+    this.displaySubModal = true;
+  }
+
+  salvarSubativo(): void {
+    if (this.subForm.invalid) return;
+    const req: EstoqueSubativoRequest = this.subForm.value;
+    if (this.isEditSub && this.selectedSubId) {
+      this.estoqueSubativoService.atualizar(this.selectedSubId, req).subscribe({
+        next: () => {
+          this.messageService.add({ severity: 'success', summary: 'Sucesso', detail: 'Subativo em estoque atualizado!' });
+          this.displaySubModal = false;
+          this.carregar();
+        },
+        error: () => {
+          this.messageService.add({ severity: 'error', summary: 'Erro', detail: 'Não foi possível atualizar o subativo.' });
+        }
+      });
+    } else {
+      this.estoqueSubativoService.criar(req).subscribe({
+        next: () => {
+          this.messageService.add({ severity: 'success', summary: 'Sucesso', detail: 'Subativo cadastrado no estoque!' });
+          this.displaySubModal = false;
+          this.carregar();
+        },
+        error: () => {
+          this.messageService.add({ severity: 'error', summary: 'Erro', detail: 'Não foi possível cadastrar o subativo.' });
+        }
+      });
+    }
+  }
+
+  excluirSubativo(item: EstoqueSubativoResponse): void {
+    this.confirmationService.confirm({
+      message: `Deseja realmente excluir "${item.tipoComponente} - ${item.especificacao}"?`,
+      header: 'Confirmar exclusão',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Excluir',
+      rejectLabel: 'Cancelar',
+      acceptButtonStyleClass: 'p-button-danger',
+      rejectButtonStyleClass: 'p-button-text',
+      accept: () => {
+        this.estoqueSubativoService.deletar(item.id).subscribe({
+          next: () => {
+            this.messageService.add({ severity: 'info', summary: 'Removido', detail: 'Subativo removido do estoque.' });
+            this.carregar();
+          },
+          error: () => {
+            this.messageService.add({ severity: 'error', summary: 'Erro', detail: 'Não foi possível excluir. Verifique se não está instalado em um ativo.' });
+          }
+        });
+      }
+    });
+  }
+
+  abrirModalUsosSubativo(item: EstoqueSubativoResponse): void {
+    this.selectedSubativo.set(item);
+    this.usosSubativo.set([]);
+    this.displaySubUsosModal = true;
+    this.subativoService.listarPorEstoqueSubativo(item.id).subscribe({
+      next: (res) => this.usosSubativo.set(res),
+      error: () => {
+        this.messageService.add({ severity: 'error', summary: 'Erro', detail: 'Não foi possível consultar onde este subativo está instalado.' });
+      }
+    });
+  }
+
+  abrirModalHistoricoSubativo(item: EstoqueSubativoResponse): void {
+    this.selectedSubativo.set(item);
+    this.historicoSubativo.set([]);
+    this.displaySubHistModal = true;
+    this.estoqueSubativoService.listarHistorico(item.id).subscribe({
+      next: (res) => this.historicoSubativo.set(res),
+      error: () => {
+        this.messageService.add({ severity: 'error', summary: 'Erro', detail: 'Não foi possível carregar o histórico do subativo.' });
       }
     });
   }

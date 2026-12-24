@@ -3,12 +3,12 @@ package com.ativosti.service.impl;
 import com.ativosti.dto.SubativoInternoRequestDTO;
 import com.ativosti.dto.SubativoInternoResponseDTO;
 import com.ativosti.model.Ativo;
-import com.ativosti.model.EstoqueInsumo;
-import com.ativosti.model.HistoricoInsumo;
+import com.ativosti.model.EstoqueSubativo;
+import com.ativosti.model.HistoricoSubativo;
 import com.ativosti.model.SubativoInterno;
 import com.ativosti.repository.AtivoRepository;
-import com.ativosti.repository.EstoqueInsumoRepository;
-import com.ativosti.repository.HistoricoInsumoRepository;
+import com.ativosti.repository.EstoqueSubativoRepository;
+import com.ativosti.repository.HistoricoSubativoRepository;
 import com.ativosti.repository.SubativoInternoRepository;
 import com.ativosti.service.SubativoInternoService;
 import com.ativosti.utils.MessageUtils;
@@ -29,10 +29,10 @@ public class SubativoInternoServiceImpl implements SubativoInternoService {
     private AtivoRepository ativoRepository;
 
     @Autowired
-    private EstoqueInsumoRepository estoqueInsumoRepository;
+    private EstoqueSubativoRepository estoqueSubativoRepository;
 
     @Autowired
-    private HistoricoInsumoRepository historicoInsumoRepository;
+    private HistoricoSubativoRepository historicoSubativoRepository;
 
     @Override
     public List<SubativoInternoResponseDTO> listarTodos() {
@@ -61,6 +61,17 @@ public class SubativoInternoServiceImpl implements SubativoInternoService {
     }
 
     @Override
+    public List<SubativoInternoResponseDTO> buscarPorEstoqueSubativo(Long estoqueSubativoId) {
+        if (!estoqueSubativoRepository.existsById(estoqueSubativoId)) {
+            throw MessageUtils.notFound("Subativo em estoque", estoqueSubativoId);
+        }
+        return subativoInternoRepository.findByEstoqueSubativoId(estoqueSubativoId)
+                .stream()
+                .map(this::toResponseDTO)
+                .collect(Collectors.toList());
+    }
+
+    @Override
     @Transactional
     public SubativoInternoResponseDTO criar(SubativoInternoRequestDTO dto) {
         Ativo ativo = ativoRepository.findById(dto.getAtivoId())
@@ -73,29 +84,29 @@ public class SubativoInternoServiceImpl implements SubativoInternoService {
         subativo.setQuantidade(dto.getQuantidade());
         subativo.setChamadoGlpi(dto.getChamadoGlpi());
 
-        if (dto.getInsumoId() != null) {
-            EstoqueInsumo insumo = estoqueInsumoRepository.findById(dto.getInsumoId())
-                    .orElseThrow(() -> MessageUtils.notFound("Insumo", dto.getInsumoId()));
+        if (dto.getEstoqueSubativoId() != null) {
+            EstoqueSubativo estoque = estoqueSubativoRepository.findById(dto.getEstoqueSubativoId())
+                    .orElseThrow(() -> MessageUtils.notFound("Subativo em estoque", dto.getEstoqueSubativoId()));
 
-            if (insumo.getQuantidadeDisponivel() < dto.getQuantidade()) {
+            if (estoque.getQuantidadeDisponivel() < dto.getQuantidade()) {
                 throw MessageUtils.invalidStock("quantidade disponível",
-                        "insuficiente para instalação. Disponível: " + insumo.getQuantidadeDisponivel());
+                        "insuficiente para instalação. Disponível: " + estoque.getQuantidadeDisponivel());
             }
 
-            insumo.setQuantidadeDisponivel(insumo.getQuantidadeDisponivel() - dto.getQuantidade());
-            estoqueInsumoRepository.save(insumo);
+            estoque.setQuantidadeDisponivel(estoque.getQuantidadeDisponivel() - dto.getQuantidade());
+            estoqueSubativoRepository.save(estoque);
 
-            HistoricoInsumo historico = new HistoricoInsumo();
-            historico.setInsumo(insumo);
-            historico.setTipoMovimentacao("SAIDA");
+            HistoricoSubativo historico = new HistoricoSubativo();
+            historico.setEstoqueSubativo(estoque);
+            historico.setAtivo(ativo);
+            historico.setTipoMovimentacao("INSTALACAO");
             historico.setQuantidade(dto.getQuantidade());
-            historico.setLocalizacao(ativo.getLocalizacao());
             historico.setChamadoGlpi(dto.getChamadoGlpi());
-            historico.setObservacao("Instalado no ativo " + ativo.getPatrimonio() + " (" + dto.getTipoComponente() + ")");
+            historico.setObservacao("Instalado no ativo " + ativo.getPatrimonio());
             historico.setUsuarioId(1L);
-            historicoInsumoRepository.save(historico);
+            historicoSubativoRepository.save(historico);
 
-            subativo.setInsumo(insumo);
+            subativo.setEstoqueSubativo(estoque);
         }
 
         SubativoInterno salvo = subativoInternoRepository.save(subativo);
@@ -133,21 +144,28 @@ public class SubativoInternoServiceImpl implements SubativoInternoService {
         SubativoInterno subativo = subativoInternoRepository.findById(id)
                 .orElseThrow(() -> MessageUtils.notFound("Subativo interno", id));
 
-        if (devolverAoEstoque && subativo.getInsumo() != null) {
-            EstoqueInsumo insumo = subativo.getInsumo();
-            insumo.setQuantidadeDisponivel(insumo.getQuantidadeDisponivel() + subativo.getQuantidade());
-            estoqueInsumoRepository.save(insumo);
-
+        if (subativo.getEstoqueSubativo() != null) {
+            EstoqueSubativo estoque = subativo.getEstoqueSubativo();
             String pat = subativo.getAtivo() != null ? subativo.getAtivo().getPatrimonio() : "N/A";
-            HistoricoInsumo historico = new HistoricoInsumo();
-            historico.setInsumo(insumo);
-            historico.setTipoMovimentacao("ENTRADA");
+
+            HistoricoSubativo historico = new HistoricoSubativo();
+            historico.setEstoqueSubativo(estoque);
+            historico.setAtivo(subativo.getAtivo());
             historico.setQuantidade(subativo.getQuantidade());
-            historico.setLocalizacao(subativo.getAtivo() != null ? subativo.getAtivo().getLocalizacao() : null);
             historico.setChamadoGlpi(chamadoGlpi != null && !chamadoGlpi.isBlank() ? chamadoGlpi : subativo.getChamadoGlpi());
-            historico.setObservacao("Devolvido do ativo " + pat + " (" + subativo.getTipoComponente() + ")");
             historico.setUsuarioId(1L);
-            historicoInsumoRepository.save(historico);
+
+            if (devolverAoEstoque) {
+                estoque.setQuantidadeDisponivel(estoque.getQuantidadeDisponivel() + subativo.getQuantidade());
+                estoqueSubativoRepository.save(estoque);
+                historico.setTipoMovimentacao("DEVOLUCAO");
+                historico.setObservacao("Devolvido do ativo " + pat);
+            } else {
+                historico.setTipoMovimentacao("DESCARTE");
+                historico.setObservacao("Removido e descartado do ativo " + pat);
+            }
+
+            historicoSubativoRepository.save(historico);
         }
 
         subativoInternoRepository.delete(subativo);
@@ -159,16 +177,24 @@ public class SubativoInternoServiceImpl implements SubativoInternoService {
         String ativoLocalizacaoNome = (subativo.getAtivo() != null && subativo.getAtivo().getLocalizacao() != null)
             ? subativo.getAtivo().getLocalizacao().getNomePonto()
             : null;
-        Long insumoId = subativo.getInsumo() != null ? subativo.getInsumo().getId() : null;
-        String insumoNome = subativo.getInsumo() != null ? subativo.getInsumo().getNomeItem() : null;
+        String ativoCidadeNome = (subativo.getAtivo() != null
+                && subativo.getAtivo().getLocalizacao() != null
+                && subativo.getAtivo().getLocalizacao().getCidade() != null)
+            ? subativo.getAtivo().getLocalizacao().getCidade().getNome()
+            : null;
+        Long estoqueSubativoId = subativo.getEstoqueSubativo() != null ? subativo.getEstoqueSubativo().getId() : null;
+        String estoqueSubativoDescricao = subativo.getEstoqueSubativo() != null
+            ? subativo.getEstoqueSubativo().getTipoComponente() + " - " + subativo.getEstoqueSubativo().getEspecificacao()
+            : null;
 
         return new SubativoInternoResponseDTO(
             subativo.getId(),
             ativoId,
             ativoPatrimonio,
             ativoLocalizacaoNome,
-            insumoId,
-            insumoNome,
+            ativoCidadeNome,
+            estoqueSubativoId,
+            estoqueSubativoDescricao,
             subativo.getTipoComponente(),
             subativo.getEspecificacao(),
             subativo.getQuantidade(),

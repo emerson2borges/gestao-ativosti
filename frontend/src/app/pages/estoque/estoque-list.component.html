@@ -1,10 +1,21 @@
 <p-toast></p-toast>
 <p-confirmDialog></p-confirmDialog>
-<app-page-header title="Estoque de Insumos TI" subtitle="Controle de periféricos, cabos e suprimentos">
-  <button pButton label="Novo Insumo" icon="pi pi-plus" class="p-button-indigo" (click)="abrirModalNovo()"></button>
+<app-page-header title="Estoque" subtitle="Visão consolidada de insumos, subativos (peças) e ativos disponíveis">
+  @if (activeTab() === 'insumos') {
+    <button pButton label="Novo Insumo" icon="pi pi-plus" class="p-button-indigo" (click)="abrirModalNovo()"></button>
+  } @else if (activeTab() === 'subativos') {
+    <button pButton label="Novo Subativo" icon="pi pi-plus" class="p-button-indigo" (click)="abrirModalNovoSubativo()"></button>
+  }
 </app-page-header>
 
 <div class="card-panel">
+  <div class="stock-tabs">
+    <button pButton type="button" [class]="activeTab() === 'insumos' ? '' : 'p-button-text'" label="Insumos ({{ estoque().length }})" icon="pi pi-box" (click)="activeTab.set('insumos')"></button>
+    <button pButton type="button" [class]="activeTab() === 'subativos' ? '' : 'p-button-text'" label="Subativos / Peças ({{ estoqueSubativos().length }})" icon="pi pi-microchip" (click)="activeTab.set('subativos')"></button>
+    <button pButton type="button" [class]="activeTab() === 'ativos' ? '' : 'p-button-text'" label="Ativos em Estoque ({{ ativosEmEstoque().length }})" icon="pi pi-desktop" (click)="activeTab.set('ativos')"></button>
+  </div>
+
+  @if (activeTab() === 'insumos') {
   <p-table [value]="estoque()" [paginator]="true" [rows]="10" styleClass="p-datatable-striped">
     <ng-template pTemplate="header">
       <tr>
@@ -48,6 +59,71 @@
       </tr>
     </ng-template>
   </p-table>
+  }
+
+  @if (activeTab() === 'subativos') {
+  <p-table [value]="estoqueSubativos()" [paginator]="true" [rows]="10" styleClass="p-datatable-striped">
+    <ng-template pTemplate="header">
+      <tr>
+        <th>ID</th>
+        <th>Tipo</th>
+        <th>Especificação</th>
+        <th>Ordem de Compra</th>
+        <th>Qtd. Total</th>
+        <th>Qtd. Disponível</th>
+        <th class="text-center">Ações</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-item>
+      <tr>
+        <td>{{ item.id }}</td>
+        <td><strong>{{ item.tipoComponente }}</strong></td>
+        <td>{{ item.especificacao }}</td>
+        <td>{{ item.ordemCompraNumero || '-' }}</td>
+        <td>{{ item.quantidadeTotal }} un</td>
+        <td>
+          <span [class.text-danger]="item.quantidadeDisponivel === 0" class="qty-badge">
+            {{ item.quantidadeDisponivel }} un
+          </span>
+        </td>
+        <td class="text-center actions-cell">
+          <button pButton icon="pi pi-map-marker" class="p-button-rounded p-button-text p-button-sm" title="Onde está instalado" (click)="abrirModalUsosSubativo(item)"></button>
+          <button pButton icon="pi pi-history" class="p-button-rounded p-button-text p-button-sm" title="Ver Histórico" (click)="abrirModalHistoricoSubativo(item)"></button>
+          <button pButton icon="pi pi-pencil" class="p-button-rounded p-button-text p-button-sm" title="Editar" (click)="abrirModalEditarSubativo(item)"></button>
+          <button pButton icon="pi pi-trash" class="p-button-rounded p-button-text p-button-danger p-button-sm" title="Excluir" (click)="excluirSubativo(item)"></button>
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+  }
+
+  @if (activeTab() === 'ativos') {
+  <p-table [value]="ativosEmEstoque()" [paginator]="true" [rows]="10" styleClass="p-datatable-striped">
+    <ng-template pTemplate="header">
+      <tr>
+        <th>Patrimônio</th>
+        <th>Tipo</th>
+        <th>Localização</th>
+        <th>Cidade</th>
+        <th>Ordem de Compra</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-ativo>
+      <tr>
+        <td><strong>{{ ativo.patrimonio }}</strong></td>
+        <td>{{ ativo.tipoNome || '-' }}</td>
+        <td>{{ ativo.localizacaoNome || '-' }}</td>
+        <td>{{ ativo.cidadeNome || '-' }}</td>
+        <td>{{ ativo.ordemCompraNumero || '-' }}</td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="5" class="text-center p-4">Nenhum ativo com status "Estoque Sede".</td>
+      </tr>
+    </ng-template>
+  </p-table>
+  }
 </div>
 
 <p-dialog [(visible)]="displayModal" [header]="isEdit ? 'Editar Insumo' : 'Cadastrar Novo Insumo'" [modal]="true" [style]="{ width: '500px' }">
@@ -137,6 +213,106 @@
     <ng-template pTemplate="emptymessage">
       <tr>
         <td colspan="6" class="text-center p-4">Nenhuma movimentação registrada para este insumo.</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</p-dialog>
+
+<p-dialog [(visible)]="displaySubModal" [header]="isEditSub ? 'Editar Subativo em Estoque' : 'Novo Subativo em Estoque'" [modal]="true" [style]="{ width: '520px' }">
+  <form [formGroup]="subForm" (ngSubmit)="salvarSubativo()">
+    <div class="form-grid">
+      <div class="form-field full">
+        <label>Tipo de Componente *</label>
+        <input pInputText formControlName="tipoComponente" maxlength="50" list="tipos-comp-estoque-sugestoes" placeholder="Ex: Memória RAM, SSD, Fonte" />
+        <datalist id="tipos-comp-estoque-sugestoes">
+          @for (tipo of tiposComponenteOptions; track tipo) {
+            <option [value]="tipo"></option>
+          }
+        </datalist>
+      </div>
+      <div class="form-field full">
+        <label>Especificação *</label>
+        <input pInputText formControlName="especificacao" maxlength="150" placeholder="Ex: 2GB DDR3, SSD 240GB Kingston, Fonte ATX 500W" />
+      </div>
+      <div class="form-field full">
+        <label>Ordem de Compra</label>
+        <p-select [options]="ordensCompra()" optionLabel="numeroOc" optionValue="id" formControlName="ordemCompraId" placeholder="Vincular a uma OC (opcional)" [showClear]="true" styleClass="w-full"></p-select>
+      </div>
+      <div class="form-field">
+        <label>Quantidade Total *</label>
+        <input type="number" min="0" pInputText formControlName="quantidadeTotal" />
+      </div>
+      <div class="form-field">
+        <label>Quantidade Disponível *</label>
+        <input type="number" min="0" pInputText formControlName="quantidadeDisponivel" />
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button pButton type="button" label="Cancelar" class="p-button-text" (click)="displaySubModal = false"></button>
+      <button pButton type="submit" [label]="isEditSub ? 'Salvar' : 'Cadastrar'" [disabled]="subForm.invalid"></button>
+    </div>
+  </form>
+</p-dialog>
+
+<p-dialog [(visible)]="displaySubUsosModal" [header]="'Onde está instalado: ' + (selectedSubativo()?.tipoComponente || '') + ' - ' + (selectedSubativo()?.especificacao || '')" [modal]="true" [style]="{ width: '760px' }">
+  <p-table [value]="usosSubativo()" styleClass="p-datatable-striped">
+    <ng-template pTemplate="header">
+      <tr>
+        <th>Patrimônio</th>
+        <th>Localização</th>
+        <th>Cidade</th>
+        <th>Qtd. Instalada</th>
+        <th>GLPI</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-uso>
+      <tr>
+        <td><strong>{{ uso.ativoPatrimonio || '-' }}</strong></td>
+        <td>{{ uso.ativoLocalizacaoNome || '-' }}</td>
+        <td>{{ uso.ativoCidadeNome || '-' }}</td>
+        <td>{{ uso.quantidade }}</td>
+        <td>{{ uso.chamadoGlpi || '-' }}</td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="5" class="text-center p-4">Nenhuma unidade instalada em ativos no momento.</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</p-dialog>
+
+<p-dialog [(visible)]="displaySubHistModal" [header]="'Histórico: ' + (selectedSubativo()?.tipoComponente || '') + ' - ' + (selectedSubativo()?.especificacao || '')" [modal]="true" [style]="{ width: '820px' }">
+  <p-table [value]="historicoSubativo()" [paginator]="true" [rows]="8" styleClass="p-datatable-striped">
+    <ng-template pTemplate="header">
+      <tr>
+        <th>Data / Hora</th>
+        <th>Tipo</th>
+        <th>Qtd.</th>
+        <th>Patrimônio</th>
+        <th>Cidade</th>
+        <th>Observação</th>
+        <th>GLPI</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-mov>
+      <tr>
+        <td>{{ mov.dataMovimentacao | date:'dd/MM/yyyy HH:mm' }}</td>
+        <td>
+          <span [class.badge-ok]="mov.tipoMovimentacao === 'ENTRADA' || mov.tipoMovimentacao === 'DEVOLUCAO'" [class.badge-alert]="mov.tipoMovimentacao === 'INSTALACAO' || mov.tipoMovimentacao === 'DESCARTE'">
+            {{ mov.tipoMovimentacao }}
+          </span>
+        </td>
+        <td><strong>{{ mov.quantidade }}</strong></td>
+        <td>{{ mov.ativoPatrimonio || '-' }}</td>
+        <td>{{ mov.cidadeNome || '-' }}</td>
+        <td>{{ mov.observacao || '-' }}</td>
+        <td>{{ mov.chamadoGlpi || '-' }}</td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="7" class="text-center p-4">Nenhuma movimentação registrada para este subativo.</td>
       </tr>
     </ng-template>
   </p-table>

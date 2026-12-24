@@ -18,14 +18,14 @@ import { TipoAtivoService } from '../../core/services/tipo-ativo.service';
 import { LocalizacaoService } from '../../core/services/localizacao.service';
 import { OrdemCompraService } from '../../core/services/ordem-compra.service';
 import { SubativoService } from '../../core/services/subativo.service';
-import { EstoqueService } from '../../core/services/estoque.service';
+import { EstoqueSubativoService } from '../../core/services/estoque-subativo.service';
 
 import { AtivoRequest, AtivoResponse } from '../../core/models/ativo.model';
 import { TipoAtivoResponse } from '../../core/models/tipo-ativo.model';
 import { LocalizacaoResponse } from '../../core/models/localizacao.model';
 import { OrdemCompraResponse } from '../../core/models/ordem-compra.model';
 import { SubativoInternoRequest, SubativoInternoResponse, TIPOS_COMPONENTE_OPTIONS } from '../../core/models/subativo.model';
-import { EstoqueInsumoResponse } from '../../core/models/estoque-insumo.model';
+import { EstoqueSubativoResponse } from '../../core/models/estoque-subativo.model';
 
 @Component({
   selector: 'app-ativos-list',
@@ -54,7 +54,7 @@ export class AtivosListComponent implements OnInit {
   private localizacaoService = inject(LocalizacaoService);
   private ordemCompraService = inject(OrdemCompraService);
   private subativoService = inject(SubativoService);
-  private estoqueService = inject(EstoqueService);
+  private estoqueSubativoService = inject(EstoqueSubativoService);
   private fb = inject(FormBuilder);
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
@@ -75,13 +75,11 @@ export class AtivosListComponent implements OnInit {
   tiposAtivo = signal<TipoAtivoResponse[]>([]);
   localizacoes = signal<LocalizacaoResponse[]>([]);
   ordensCompra = signal<OrdemCompraResponse[]>([]);
-  insumos = signal<EstoqueInsumoResponse[]>([]);
-  insumosOptions = computed(() =>
-    this.insumos().map(i => ({
+  estoqueSubativos = signal<EstoqueSubativoResponse[]>([]);
+  estoqueSubativosOptions = computed(() =>
+    this.estoqueSubativos().map(i => ({
       id: i.id,
-      label: `${i.nomeItem} (Disp.: ${i.quantidadeDisponivel})`,
-      nomeItem: i.nomeItem,
-      quantidadeDisponivel: i.quantidadeDisponivel
+      label: `${i.tipoComponente} - ${i.especificacao} (Disp.: ${i.quantidadeDisponivel})`
     }))
   );
   componentes = signal<SubativoInternoResponse[]>([]);
@@ -101,8 +99,8 @@ export class AtivosListComponent implements OnInit {
 
   statusOptions = [
     { label: 'Em Uso', value: 'Em Uso' },
-    { label: 'Disponível', value: 'Disponível' },
-    { label: 'Em Manutenção', value: 'Em Manutenção' },
+    { label: 'Estoque Sede', value: 'Estoque Sede' },
+    { label: 'Manutenção', value: 'Manutenção' },
     { label: 'Descartado', value: 'Descartado' }
   ];
 
@@ -122,7 +120,7 @@ export class AtivosListComponent implements OnInit {
       ordemCompraId: [null]
     });
     this.formComponente = this.fb.group({
-      insumoId: [null],
+      estoqueSubativoId: [null],
       tipoComponente: ['', [Validators.required, Validators.maxLength(50)]],
       especificacao: ['', [Validators.required, Validators.maxLength(150)]],
       quantidade: [1, [Validators.required, Validators.min(1)]],
@@ -244,30 +242,33 @@ export class AtivosListComponent implements OnInit {
   abrirModalComponentes(ativo: AtivoResponse): void {
     this.selectedAtivo.set(ativo);
     this.componentes.set([]);
-    this.formComponente.reset({ insumoId: null, quantidade: 1 });
+    this.formComponente.reset({ estoqueSubativoId: null, quantidade: 1 });
     this.displayCompModal = true;
     this.carregarComponentes(ativo.id);
-    this.carregarInsumos();
+    this.carregarEstoqueSubativos();
   }
 
-  private carregarInsumos(): void {
-    this.estoqueService.listar().subscribe({
-      next: (res) => this.insumos.set(res),
+  private carregarEstoqueSubativos(): void {
+    this.estoqueSubativoService.listar().subscribe({
+      next: (res) => this.estoqueSubativos.set(res),
       error: () => {
         this.messageService.add({
           severity: 'error',
           summary: 'Erro',
-          detail: 'Não foi possível carregar os itens do estoque.'
+          detail: 'Não foi possível carregar o estoque de subativos.'
         });
       }
     });
   }
 
-  onInsumoChange(insumoId: number | null): void {
-    if (!insumoId) return;
-    const item = this.insumos().find(i => i.id === insumoId);
-    if (item && !this.formComponente.get('especificacao')?.value) {
-      this.formComponente.patchValue({ especificacao: item.nomeItem });
+  onEstoqueSubativoChange(estoqueSubativoId: number | null): void {
+    if (!estoqueSubativoId) return;
+    const item = this.estoqueSubativos().find(i => i.id === estoqueSubativoId);
+    if (item) {
+      this.formComponente.patchValue({
+        tipoComponente: item.tipoComponente,
+        especificacao: item.especificacao
+      });
     }
   }
 
@@ -298,26 +299,26 @@ export class AtivosListComponent implements OnInit {
         this.messageService.add({
           severity: 'success',
           summary: 'Sucesso',
-          detail: payload.insumoId
-            ? 'Componente adicionado e baixado do estoque!'
+          detail: payload.estoqueSubativoId
+            ? 'Componente instalado e baixado do estoque de subativos!'
             : 'Componente adicionado ao ativo!'
         });
-        this.formComponente.reset({ insumoId: null, quantidade: 1 });
+        this.formComponente.reset({ estoqueSubativoId: null, quantidade: 1 });
         this.carregarComponentes(ativo.id);
-        this.carregarInsumos();
+        this.carregarEstoqueSubativos();
       },
       error: () => {
         this.messageService.add({
           severity: 'error',
           summary: 'Erro',
-          detail: 'Não foi possível adicionar o componente. Verifique o saldo disponível no estoque.'
+          detail: 'Não foi possível adicionar o componente. Verifique o saldo disponível.'
         });
       }
     });
   }
 
   removerComponente(comp: SubativoInternoResponse): void {
-    if (comp.insumoId) {
+    if (comp.estoqueSubativoId) {
       this.compParaRemover.set(comp);
       this.displayRemoverCompModal = true;
       return;
@@ -359,7 +360,7 @@ export class AtivosListComponent implements OnInit {
             : 'Componente removido (não devolvido ao estoque).'
         });
         this.carregarComponentes(ativo.id);
-        this.carregarInsumos();
+        this.carregarEstoqueSubativos();
       },
       error: () => {
         this.messageService.add({

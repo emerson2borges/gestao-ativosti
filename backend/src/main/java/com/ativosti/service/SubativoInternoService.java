@@ -8,6 +8,7 @@ public interface SubativoInternoService {
     List<SubativoInternoResponseDTO> listarTodos();
     SubativoInternoResponseDTO buscarPorId(Long id);
     List<SubativoInternoResponseDTO> buscarPorAtivo(Long ativoId);
+    List<SubativoInternoResponseDTO> buscarPorEstoqueSubativo(Long estoqueSubativoId);
     SubativoInternoResponseDTO criar(SubativoInternoRequestDTO dto);
     SubativoInternoResponseDTO atualizar(Long id, SubativoInternoRequestDTO dto);
     void deletar(Long id);

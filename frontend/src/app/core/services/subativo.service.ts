@@ -22,6 +22,10 @@ export class SubativoService {
     return this.http.get<SubativoInternoResponse[]>(`${this.apiUrl}/por-ativo/${ativoId}`);
   }
 
+  listarPorEstoqueSubativo(estoqueSubativoId: number): Observable<SubativoInternoResponse[]> {
+    return this.http.get<SubativoInternoResponse[]>(`${this.apiUrl}/por-estoque/${estoqueSubativoId}`);
+  }
+
   criar(subativo: SubativoInternoRequest): Observable<SubativoInternoResponse> {
     return this.http.post<SubativoInternoResponse>(this.apiUrl, subativo);
   }

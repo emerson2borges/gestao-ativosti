@@ -13,6 +13,7 @@ public class AtivoResponseDTO {
 
     private Long localizacaoId;
     private String localizacaoNome;
+    private String cidadeNome;
 
     private Long ordemCompraId;
     private String ordemCompraNumero;
@@ -107,6 +108,14 @@ public class AtivoResponseDTO {
 
     public void setLocalizacaoNome(String localizacaoNome) {
         this.localizacaoNome = localizacaoNome;
+    }
+
+    public String getCidadeNome() {
+        return cidadeNome;
+    }
+
+    public void setCidadeNome(String cidadeNome) {
+        this.cidadeNome = cidadeNome;
     }
 
     public Long getOrdemCompraId() {

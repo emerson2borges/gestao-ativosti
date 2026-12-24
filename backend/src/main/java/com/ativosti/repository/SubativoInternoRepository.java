@@ -8,4 +8,5 @@ import java.util.List;
 @Repository
 public interface SubativoInternoRepository extends JpaRepository<SubativoInterno, Long> {
     List<SubativoInterno> findByAtivoId(Long ativoId);
+    List<SubativoInterno> findByEstoqueSubativoId(Long estoqueSubativoId);
 }
