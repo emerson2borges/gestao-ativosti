@@ -151,7 +151,13 @@ export class AtivosListComponent implements OnInit {
     });
 
     this.localizacaoService.listar().subscribe({
-      next: (res) => this.localizacoes.set(res),
+      next: (res) => {
+        const formatadas = res.map((item) => ({
+          ...item,
+          descricaoCompleta: `${item.nomePonto} - ${item.nomeCidade}`
+        }))
+        this.localizacoes.set(formatadas)
+      },
       error: () => {
         this.messageService.add({
           severity: 'error',

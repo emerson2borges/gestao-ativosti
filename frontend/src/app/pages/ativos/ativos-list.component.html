@@ -9,25 +9,22 @@
   <div class="table-header">
     <div class="search-input">
       <i class="pi pi-search"></i>
-      <input type="text" pInputText placeholder="Buscar por patrimônio, hostname ou responsável..." (input)="onSearch($event)" />
+      <input type="text" pInputText placeholder="Buscar por patrimônio, hostname ou responsável..."
+        (input)="onSearch($event)" />
     </div>
   </div>
 
   <!-- Tabela PrimeNG -->
-  <p-table 
-    [value]="filteredAtivos()" 
-    [paginator]="true" 
-    [rows]="10" 
-    [showCurrentPageReport]="true"
-    currentPageReportTemplate="Mostrando {first} até {last} de {totalRecords} ativos"
-    styleClass="p-datatable-striped">
+  <p-table [value]="filteredAtivos()" [paginator]="true" [rows]="10" [showCurrentPageReport]="true"
+    currentPageReportTemplate="Mostrando {first} até {last} de {totalRecords} ativos" styleClass="p-datatable-striped">
     <ng-template pTemplate="header">
       <tr>
         <th pSortableColumn="patrimonio">Patrimônio <p-sortIcon field="patrimonio"></p-sortIcon></th>
         <th pSortableColumn="tipoNome">Tipo de Ativo <p-sortIcon field="tipoNome"></p-sortIcon></th>
         <th pSortableColumn="hostnameAtual">Hostname <p-sortIcon field="hostnameAtual"></p-sortIcon></th>
         <th pSortableColumn="responsavel">Responsável <p-sortIcon field="responsavel"></p-sortIcon></th>
-        <th pSortableColumn="localizacaoNome">Localização / Cidade <p-sortIcon field="localizacaoNome"></p-sortIcon></th>
+        <th pSortableColumn="localizacaoNome">Localização / Cidade <p-sortIcon field="localizacaoNome"></p-sortIcon>
+        </th>
         <th pSortableColumn="status">Status <p-sortIcon field="status"></p-sortIcon></th>
         <th class="text-center">Ações</th>
       </tr>
@@ -41,16 +38,19 @@
         <td>
           {{ ativo.localizacaoNome || 'N/A' }}
           @if (ativo.cidadeNome) {
-            <span> — {{ ativo.cidadeNome }}</span>
+          <span> — {{ ativo.cidadeNome }}</span>
           }
         </td>
         <td>
           <app-status-badge [status]="ativo.status"></app-status-badge>
         </td>
         <td class="text-center actions-cell">
-          <button pButton icon="pi pi-box" class="p-button-rounded p-button-text p-button-sm" (click)="abrirModalComponentes(ativo)" title="Componentes internos"></button>
-          <button pButton icon="pi pi-pencil" class="p-button-rounded p-button-text p-button-sm" (click)="abrirModalEditar(ativo)" title="Editar"></button>
-          <button pButton icon="pi pi-trash" class="p-button-rounded p-button-text p-button-danger p-button-sm" (click)="excluirAtivo(ativo)" title="Excluir"></button>
+          <button pButton icon="pi pi-box" class="p-button-rounded p-button-text p-button-sm"
+            (click)="abrirModalComponentes(ativo)" title="Componentes internos"></button>
+          <button pButton icon="pi pi-pencil" class="p-button-rounded p-button-text p-button-sm"
+            (click)="abrirModalEditar(ativo)" title="Editar"></button>
+          <button pButton icon="pi pi-trash" class="p-button-rounded p-button-text p-button-danger p-button-sm"
+            (click)="excluirAtivo(ativo)" title="Excluir"></button>
         </td>
       </tr>
     </ng-template>
@@ -63,161 +63,109 @@
 </div>
 
 <!-- Modal Form de Cadastro/Edição -->
-<p-dialog 
-  [(visible)]="displayModal" 
-  [header]="isEdit ? 'Editar Ativo TI' : 'Cadastrar Novo Ativo TI'" 
-  [modal]="true" 
-  [style]="{ width: '600px' }"
-  styleClass="custom-dialog">
+<p-dialog [(visible)]="displayModal" [header]="isEdit ? 'Editar Ativo TI' : 'Cadastrar Novo Ativo TI'" [modal]="true"
+  [style]="{ width: '600px' }" styleClass="custom-dialog">
 
   <form [formGroup]="formAtivo" (ngSubmit)="salvarAtivo()">
     <div class="form-grid">
       <div class="form-field">
         <label for="patrimonio">Número de Patrimônio *</label>
-        <input id="patrimonio" type="text" pInputText formControlName="patrimonio" maxlength="50" placeholder="Ex: PAT-2026-101" />
+        <input id="patrimonio" type="text" pInputText formControlName="patrimonio" maxlength="50"
+          placeholder="Ex: PAT-2026-101" />
       </div>
 
       <div class="form-field">
         <label for="tipoId">Tipo de Ativo *</label>
-        <p-select 
-          id="tipoId"
-          [options]="tiposAtivo()" 
-          optionLabel="nome" 
-          optionValue="id" 
-          formControlName="tipoId" 
-          placeholder="Selecione o tipo..."
-          appendTo="body"
-          [filter]="true"
-          styleClass="w-full">
+        <p-select id="tipoId" [options]="tiposAtivo()" optionLabel="nome" optionValue="id" formControlName="tipoId"
+          placeholder="Selecione o tipo..." appendTo="body" [filter]="true" styleClass="w-full">
         </p-select>
       </div>
 
       <div class="form-field">
         <label for="hostnameAtual">Hostname</label>
-        <input id="hostnameAtual" type="text" pInputText formControlName="hostnameAtual" maxlength="50" placeholder="Ex: NOTE-DEV-01" />
+        <input id="hostnameAtual" type="text" pInputText formControlName="hostnameAtual" maxlength="50"
+          placeholder="Ex: NOTE-DEV-01" />
       </div>
 
       <div class="form-field">
         <label for="responsavel">Responsável / Usuário</label>
-        <input id="responsavel" type="text" pInputText formControlName="responsavel" maxlength="100" placeholder="Nome do funcionário/setor" />
+        <input id="responsavel" type="text" pInputText formControlName="responsavel" maxlength="100"
+          placeholder="Nome do funcionário/setor" />
       </div>
 
       <div class="form-field">
         <label for="localizacaoId">Localização *</label>
-        <p-select 
-          id="localizacaoId"
-          [options]="localizacoes()" 
-          optionLabel="nomePonto" 
-          optionValue="id" 
-          formControlName="localizacaoId" 
-          placeholder="Selecione a localização..."
-          appendTo="body"
-          [filter]="true"
+        <p-select id="localizacaoId" [options]="localizacoes()" optionLabel="descricaoCompleta" optionValue="id"
+          formControlName="localizacaoId" placeholder="Selecione a localização..." appendTo="body" [filter]="true"
           styleClass="w-full">
         </p-select>
       </div>
 
       <div class="form-field">
         <label for="status">Status *</label>
-        <p-select 
-          id="status"
-          [options]="statusOptions" 
-          optionLabel="label" 
-          optionValue="value" 
-          formControlName="status" 
-          placeholder="Selecione o status..."
-          appendTo="body"
-          styleClass="w-full">
+        <p-select id="status" [options]="statusOptions" optionLabel="label" optionValue="value" formControlName="status"
+          placeholder="Selecione o status..." appendTo="body" styleClass="w-full">
         </p-select>
       </div>
 
       <div class="form-field full-width">
         <label for="ordemCompraId">Ordem de Compra</label>
         @if (ordensCompra().length > 0) {
-          <div class="select-with-action">
-            <p-select 
-              id="ordemCompraId"
-              [options]="ordensCompra()" 
-              optionLabel="numeroOc" 
-              optionValue="id" 
-              formControlName="ordemCompraId" 
-              placeholder="Vincular a uma Ordem de Compra (Opcional)"
-              [showClear]="true"
-              [filter]="true"
-              appendTo="body"
-              styleClass="w-full">
-            </p-select>
-            <button
-              pButton
-              type="button"
-              label="Nova OC"
-              icon="pi pi-plus"
-              class="p-button-outlined p-button-sm"
-              (click)="abrirModalNovaOc()">
-            </button>
-          </div>
+        <div class="select-with-action">
+          <p-select id="ordemCompraId" [options]="ordensCompra()" optionLabel="numeroOc" optionValue="id"
+            formControlName="ordemCompraId" placeholder="Vincular a uma Ordem de Compra (Opcional)" [showClear]="true"
+            [filter]="true" appendTo="body" styleClass="w-full">
+          </p-select>
+          <button pButton type="button" label="Nova OC" icon="pi pi-plus" class="p-button-outlined p-button-sm"
+            (click)="abrirModalNovaOc()">
+          </button>
+        </div>
         } @else {
-          <div class="empty-oc-box">
-            <span>Nenhuma ordem de compra cadastrada.</span>
-            <button
-              pButton
-              type="button"
-              label="Cadastrar Ordem de Compra"
-              icon="pi pi-plus"
-              class="p-button-outlined p-button-sm"
-              (click)="abrirModalNovaOc()">
-            </button>
-          </div>
+        <div class="empty-oc-box">
+          <span>Nenhuma ordem de compra cadastrada.</span>
+          <button pButton type="button" label="Cadastrar Ordem de Compra" icon="pi pi-plus"
+            class="p-button-outlined p-button-sm" (click)="abrirModalNovaOc()">
+          </button>
+        </div>
         }
       </div>
     </div>
 
     <div class="dialog-footer">
       <button pButton type="button" label="Cancelar" class="p-button-text" (click)="displayModal = false"></button>
-      <button pButton type="submit" [label]="isEdit ? 'Salvar Alterações' : 'Cadastrar'" [disabled]="formAtivo.invalid"></button>
+      <button pButton type="submit" [label]="isEdit ? 'Salvar Alterações' : 'Cadastrar'"
+        [disabled]="formAtivo.invalid"></button>
     </div>
   </form>
 </p-dialog>
 
 <!-- Modal de Cadastro Rápido de Ordem de Compra (reutilizável) -->
-<app-ordem-compra-quick-dialog
-  [(visible)]="displayNovaOcModal"
-  (criada)="onOrdemCompraCriada($event)">
+<app-ordem-compra-quick-dialog [(visible)]="displayNovaOcModal" (criada)="onOrdemCompraCriada($event)">
 </app-ordem-compra-quick-dialog>
 
 <!-- Modal de Componentes (Subativos) do Ativo -->
-<p-dialog
-  [(visible)]="displayCompModal"
+<p-dialog [(visible)]="displayCompModal"
   [header]="'Componentes de ' + (selectedAtivo()?.patrimonio || '') + (selectedAtivo()?.tipoNome ? ' (' + selectedAtivo()?.tipoNome + ')' : '')"
-  [modal]="true"
-  [style]="{ width: '760px' }"
-  styleClass="custom-dialog">
+  [modal]="true" [style]="{ width: '760px' }" styleClass="custom-dialog">
 
   <form [formGroup]="formComponente" (ngSubmit)="adicionarComponente()">
     <div class="form-grid">
       <div class="form-field full-width">
         <label for="estoqueSubativoIdComp">Peça do Estoque de Subativos (opcional — baixa automática)</label>
-        <p-select
-          id="estoqueSubativoIdComp"
-          [options]="estoqueSubativosOptions()"
-          optionLabel="label"
-          optionValue="id"
-          formControlName="estoqueSubativoId"
-          [showClear]="true"
-          [filter]="true"
-          appendTo="body"
-          placeholder="Selecione uma peça do estoque de subativos..."
-          (onChange)="onEstoqueSubativoChange($event.value)"
+        <p-select id="estoqueSubativoIdComp" [options]="estoqueSubativosOptions()" optionLabel="label" optionValue="id"
+          formControlName="estoqueSubativoId" [showClear]="true" [filter]="true" appendTo="body"
+          placeholder="Selecione uma peça do estoque de subativos..." (onChange)="onEstoqueSubativoChange($event.value)"
           styleClass="w-full">
         </p-select>
       </div>
 
       <div class="form-field">
         <label for="tipoComponente">Tipo de Componente *</label>
-        <input id="tipoComponente" type="text" pInputText formControlName="tipoComponente" maxlength="50" list="tipos-componente-sugestoes" placeholder="Ex: Placa-mãe, Memória RAM, Fonte" />
+        <input id="tipoComponente" type="text" pInputText formControlName="tipoComponente" maxlength="50"
+          list="tipos-componente-sugestoes" placeholder="Ex: Placa-mãe, Memória RAM, Fonte" />
         <datalist id="tipos-componente-sugestoes">
           @for (tipo of tiposComponenteOptions; track tipo) {
-            <option [value]="tipo"></option>
+          <option [value]="tipo"></option>
           }
         </datalist>
       </div>
@@ -229,17 +177,20 @@
 
       <div class="form-field full-width">
         <label for="especificacaoComp">Especificação *</label>
-        <input id="especificacaoComp" type="text" pInputText formControlName="especificacao" maxlength="150" placeholder="Ex: 16GB DDR4 3200MHz Kingston" />
+        <input id="especificacaoComp" type="text" pInputText formControlName="especificacao" maxlength="150"
+          placeholder="Ex: 16GB DDR4 3200MHz Kingston" />
       </div>
 
       <div class="form-field full-width">
         <label for="chamadoGlpiComp">Chamado GLPI (opcional)</label>
-        <input id="chamadoGlpiComp" type="text" pInputText formControlName="chamadoGlpi" maxlength="20" placeholder="Ex: 12345" />
+        <input id="chamadoGlpiComp" type="text" pInputText formControlName="chamadoGlpi" maxlength="20"
+          placeholder="Ex: 12345" />
       </div>
     </div>
 
     <div class="dialog-footer">
-      <button pButton type="submit" label="Adicionar Componente" icon="pi pi-plus" [disabled]="formComponente.invalid"></button>
+      <button pButton type="submit" label="Adicionar Componente" icon="pi pi-plus"
+        [disabled]="formComponente.invalid"></button>
     </div>
   </form>
 
@@ -262,7 +213,8 @@
         <td>{{ comp.quantidade }}</td>
         <td>{{ comp.chamadoGlpi || '-' }}</td>
         <td class="text-center actions-cell">
-          <button pButton icon="pi pi-trash" class="p-button-rounded p-button-text p-button-danger p-button-sm" (click)="removerComponente(comp)" title="Remover"></button>
+          <button pButton icon="pi pi-trash" class="p-button-rounded p-button-text p-button-danger p-button-sm"
+            (click)="removerComponente(comp)" title="Remover"></button>
         </td>
       </tr>
     </ng-template>
@@ -275,19 +227,18 @@
 </p-dialog>
 
 <!-- Modal de Confirmação de Remoção de Componente vinculado ao Estoque -->
-<p-dialog
-  [(visible)]="displayRemoverCompModal"
-  header="Remover Componente"
-  [modal]="true"
-  [style]="{ width: '480px' }">
+<p-dialog [(visible)]="displayRemoverCompModal" header="Remover Componente" [modal]="true" [style]="{ width: '480px' }">
   <p>
     O componente <strong>{{ compParaRemover()?.tipoComponente }}</strong> ({{ compParaRemover()?.quantidade }} un)
     veio do estoque de subativos (<strong>{{ compParaRemover()?.estoqueSubativoDescricao }}</strong>).
   </p>
   <p>O que deseja fazer com a quantidade?</p>
   <div class="dialog-footer">
-    <button pButton type="button" label="Cancelar" class="p-button-text" (click)="displayRemoverCompModal = false"></button>
-    <button pButton type="button" label="Descartar (não devolver)" class="p-button-danger p-button-outlined" (click)="confirmarRemocaoComponente(false)"></button>
-    <button pButton type="button" label="Devolver ao estoque" icon="pi pi-replay" (click)="confirmarRemocaoComponente(true)"></button>
+    <button pButton type="button" label="Cancelar" class="p-button-text"
+      (click)="displayRemoverCompModal = false"></button>
+    <button pButton type="button" label="Descartar (não devolver)" class="p-button-danger p-button-outlined"
+      (click)="confirmarRemocaoComponente(false)"></button>
+    <button pButton type="button" label="Devolver ao estoque" icon="pi pi-replay"
+      (click)="confirmarRemocaoComponente(true)"></button>
   </div>
 </p-dialog>
