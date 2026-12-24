@@ -1,9 +1,13 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TableModule } from 'primeng/table';
+import { catchError, forkJoin, of } from 'rxjs';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { HistoricoService } from '../../core/services/historico.service';
+import { EstoqueSubativoService } from '../../core/services/estoque-subativo.service';
 import { HistoricoAtivoResponse, HistoricoInsumoResponse } from '../../core/models/historico.model';
+import { HistoricoSubativoResponse } from '../../core/models/estoque-subativo.model';
+import { formatarTipoMovimentacaoSubativo, isMovimentacaoPositiva } from '../../shared/utils/formatters';
 
 @Component({
   selector: 'app-historico-list',
@@ -18,10 +22,15 @@ import { HistoricoAtivoResponse, HistoricoInsumoResponse } from '../../core/mode
 })
 export class HistoricoListComponent implements OnInit {
   private service = inject(HistoricoService);
+  private estoqueSubativoService = inject(EstoqueSubativoService);
 
-  activeTab: 'ativos' | 'insumos' = 'ativos';
+  activeTab: 'ativos' | 'subativos' | 'insumos' = 'ativos';
   historicoAtivos: HistoricoAtivoResponse[] = [];
+  historicoSubativos: HistoricoSubativoResponse[] = [];
   historicoInsumos: HistoricoInsumoResponse[] = [];
+
+  readonly formatarTipoMovimentacaoSubativo = formatarTipoMovimentacaoSubativo;
+  readonly isMovimentacaoPositiva = isMovimentacaoPositiva;
 
   ngOnInit(): void {
     this.carregar();
@@ -30,15 +39,30 @@ export class HistoricoListComponent implements OnInit {
   carregar(): void {
     this.service.listarHistoricoAtivos().subscribe({
       next: (res) => this.historicoAtivos = res,
-      error: () => this.historicoAtivos = [
-        { id: 1, ativoId: 1, ativoPatrimonio: 'PAT-2026-001', dataHora: '2026-02-09T14:30:00', tipoEvento: 'CRIAÇÃO', descricao: 'Ativo cadastrado no sistema', chamadoGlpi: 'GLPI-4509', usuarioResponsavel: 'Técnico TI' },
-        { id: 2, ativoId: 1, ativoPatrimonio: 'PAT-2026-001', dataHora: '2026-02-09T15:00:00', tipoEvento: 'INSTALAÇÃO_SUBATIVO', descricao: 'Instalada Memória RAM Corsair 16GB', chamadoGlpi: 'GLPI-4512', usuarioResponsavel: 'Técnico TI' }
-      ]
+      error: () => this.historicoAtivos = []
     });
 
     this.service.listarHistoricoInsumos().subscribe({
       next: (res) => this.historicoInsumos = res,
       error: () => this.historicoInsumos = []
+    });
+
+    this.estoqueSubativoService.listar().subscribe({
+      next: (itens) => {
+        if (!itens.length) {
+          this.historicoSubativos = [];
+          return;
+        }
+        const requests = itens.map(item =>
+          this.estoqueSubativoService.listarHistorico(item.id).pipe(catchError(() => of([])))
+        );
+        forkJoin(requests).subscribe((listas) => {
+          this.historicoSubativos = listas
+            .flat()
+            .sort((a, b) => new Date(b.dataMovimentacao).getTime() - new Date(a.dataMovimentacao).getTime());
+        });
+      },
+      error: () => this.historicoSubativos = []
     });
   }
 }

@@ -30,7 +30,7 @@ export class SidebarComponent {
       ]
     },
     {
-      title: 'Gestão de Ativos',
+      title: 'Ativos',
       items: [
         { label: 'Ativos TI', icon: 'pi pi-desktop', routerLink: '/ativos' },
         { label: 'Tipos de Ativo', icon: 'pi pi-tags', routerLink: '/tipos-ativo' },
@@ -38,9 +38,15 @@ export class SidebarComponent {
       ]
     },
     {
+      title: 'Gerenciamento',
+      items: [
+        { label: 'Componentes & Mov.', icon: 'pi pi-arrows-alt', routerLink: '/movimentacoes' }
+      ]
+    },
+    {
       title: 'Suprimentos & Compras',
       items: [
-        { label: 'Estoque de Insumos', icon: 'pi pi-box', routerLink: '/estoque' },
+        { label: 'Estoque Geral', icon: 'pi pi-box', routerLink: '/estoque' },
         { label: 'Ordens de Compra', icon: 'pi pi-shopping-cart', routerLink: '/ordens-compra' }
       ]
     },

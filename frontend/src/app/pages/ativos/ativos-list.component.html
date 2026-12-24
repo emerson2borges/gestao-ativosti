@@ -179,46 +179,11 @@
   </form>
 </p-dialog>
 
-<!-- Modal de Cadastro Rápido de Ordem de Compra -->
-<p-dialog
+<!-- Modal de Cadastro Rápido de Ordem de Compra (reutilizável) -->
+<app-ordem-compra-quick-dialog
   [(visible)]="displayNovaOcModal"
-  header="Cadastrar Nova Ordem de Compra"
-  [modal]="true"
-  [style]="{ width: '480px' }"
-  styleClass="custom-dialog">
-
-  <form [formGroup]="formNovaOc" (ngSubmit)="salvarNovaOc()">
-    <div class="form-grid">
-      <div class="form-field">
-        <label for="novaOcNumero">Nº da OC *</label>
-        <input id="novaOcNumero" type="text" pInputText formControlName="numeroOc" maxlength="50" placeholder="Ex: OC-2026/0001" />
-      </div>
-
-      <div class="form-field">
-        <label for="novaOcData">Data de Compra *</label>
-        <input id="novaOcData" type="date" pInputText formControlName="dataCompra" />
-      </div>
-
-      <div class="form-field full-width">
-        <label for="novaOcFornecedor">Fornecedor *</label>
-        <input id="novaOcFornecedor" type="text" pInputText formControlName="fornecedor" maxlength="150" placeholder="Ex: Dell Tecnologia do Brasil" />
-      </div>
-
-      <div class="form-field full-width">
-        <label for="novaOcArquivo">Arquivo (PDF ou imagem)</label>
-        <input id="novaOcArquivo" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" (change)="onOcFileSelected($event)" />
-        @if (selectedOcFile) {
-          <small class="text-muted">Selecionado: {{ selectedOcFile.name }}</small>
-        }
-      </div>
-    </div>
-
-    <div class="dialog-footer">
-      <button pButton type="button" label="Cancelar" class="p-button-text" (click)="displayNovaOcModal = false"></button>
-      <button pButton type="submit" label="Cadastrar e Vincular" icon="pi pi-check" [disabled]="formNovaOc.invalid || salvandoOc"></button>
-    </div>
-  </form>
-</p-dialog>
+  (criada)="onOrdemCompraCriada($event)">
+</app-ordem-compra-quick-dialog>
 
 <!-- Modal de Componentes (Subativos) do Ativo -->
 <p-dialog

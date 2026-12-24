@@ -7,6 +7,9 @@
     <button class="tab-btn" [class.active]="activeTab === 'ativos'" (click)="activeTab = 'ativos'">
       <i class="pi pi-desktop"></i> Histórico de Ativos
     </button>
+    <button class="tab-btn" [class.active]="activeTab === 'subativos'" (click)="activeTab = 'subativos'">
+      <i class="pi pi-server"></i> Movimentação de Subativos
+    </button>
     <button class="tab-btn" [class.active]="activeTab === 'insumos'" (click)="activeTab = 'insumos'">
       <i class="pi pi-box"></i> Movimentação de Insumos
     </button>
@@ -43,7 +46,49 @@
     </p-table>
   </div>
 
-  <!-- Aba 2: Insumos -->
+  <!-- Aba 2: Subativos -->
+  <div *ngIf="activeTab === 'subativos'" class="tab-content">
+    <p-table [value]="historicoSubativos" [paginator]="true" [rows]="10" styleClass="p-datatable-striped">
+      <ng-template pTemplate="header">
+        <tr>
+          <th>Data / Hora</th>
+          <th>Componente</th>
+          <th>Tipo</th>
+          <th>Qtd.</th>
+          <th>Ativo (Destino / Origem)</th>
+          <th>Cidade</th>
+          <th>Observação</th>
+          <th>Chamado GLPI</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-item>
+        <tr>
+          <td>{{ item.dataMovimentacao | date:'dd/MM/yyyy HH:mm' }}</td>
+          <td><strong>{{ item.tipoComponente }}</strong> — {{ item.especificacao }}</td>
+          <td>
+            <span [class.badge-entrada]="isMovimentacaoPositiva(item.tipoMovimentacao)" [class.badge-saida]="!isMovimentacaoPositiva(item.tipoMovimentacao)">
+              {{ formatarTipoMovimentacaoSubativo(item.tipoMovimentacao) }}
+            </span>
+          </td>
+          <td><strong>{{ item.quantidade }}</strong></td>
+          <td>{{ item.ativoPatrimonio || '-' }}</td>
+          <td>{{ item.cidadeNome || '-' }}</td>
+          <td>{{ item.observacao || '-' }}</td>
+          <td>
+            <code *ngIf="item.chamadoGlpi">{{ item.chamadoGlpi }}</code>
+            <span *ngIf="!item.chamadoGlpi" class="text-muted">-</span>
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="8" class="text-center p-4 text-muted">Nenhuma movimentação de subativos registrada.</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  <!-- Aba 3: Insumos -->
   <div *ngIf="activeTab === 'insumos'" class="tab-content">
     <p-table [value]="historicoInsumos" [paginator]="true" [rows]="10" styleClass="p-datatable-striped">
       <ng-template pTemplate="header">

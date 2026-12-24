@@ -12,6 +12,9 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
+import { OrdemCompraQuickDialogComponent } from '../../shared/components/ordem-compra-quick-dialog/ordem-compra-quick-dialog.component';
+import { STATUS_ATIVO_OPTIONS, StatusAtivo } from '../../shared/enums/app-enums';
+import { formatarLabelEstoqueSubativo } from '../../shared/utils/formatters';
 
 import { AtivoService } from '../../core/services/ativo.service';
 import { TipoAtivoService } from '../../core/services/tipo-ativo.service';
@@ -23,7 +26,7 @@ import { EstoqueSubativoService } from '../../core/services/estoque-subativo.ser
 import { AtivoRequest, AtivoResponse } from '../../core/models/ativo.model';
 import { TipoAtivoResponse } from '../../core/models/tipo-ativo.model';
 import { LocalizacaoResponse } from '../../core/models/localizacao.model';
-import { OrdemCompraRequest, OrdemCompraResponse } from '../../core/models/ordem-compra.model';
+import { OrdemCompraResponse } from '../../core/models/ordem-compra.model';
 import { SubativoInternoRequest, SubativoInternoResponse, TIPOS_COMPONENTE_OPTIONS } from '../../core/models/subativo.model';
 import { EstoqueSubativoResponse } from '../../core/models/estoque-subativo.model';
 
@@ -42,7 +45,8 @@ import { EstoqueSubativoResponse } from '../../core/models/estoque-subativo.mode
     ToastModule,
     ConfirmDialogModule,
     PageHeaderComponent,
-    StatusBadgeComponent
+    StatusBadgeComponent,
+    OrdemCompraQuickDialogComponent
   ],
   providers: [MessageService, ConfirmationService],
   templateUrl: './ativos-list.component.html',
@@ -79,7 +83,7 @@ export class AtivosListComponent implements OnInit {
   estoqueSubativosOptions = computed(() =>
     this.estoqueSubativos().map(i => ({
       id: i.id,
-      label: `${i.tipoComponente} - ${i.especificacao} (Disp.: ${i.quantidadeDisponivel})`
+      label: formatarLabelEstoqueSubativo(i)
     }))
   );
   componentes = signal<SubativoInternoResponse[]>([]);
@@ -90,23 +94,14 @@ export class AtivosListComponent implements OnInit {
   displayCompModal = false;
   displayRemoverCompModal = false;
   displayNovaOcModal = false;
-  salvandoOc = false;
-  selectedOcFile: File | null = null;
   isEdit = false;
   selectedId: number | null = null;
 
   formAtivo!: FormGroup;
   formComponente!: FormGroup;
-  formNovaOc!: FormGroup;
 
   readonly tiposComponenteOptions = TIPOS_COMPONENTE_OPTIONS;
-
-  statusOptions = [
-    { label: 'Em Uso', value: 'Em Uso' },
-    { label: 'Estoque Sede', value: 'Estoque Sede' },
-    { label: 'Manutenção', value: 'Manutenção' },
-    { label: 'Descartado', value: 'Descartado' }
-  ];
+  readonly statusOptions = STATUS_ATIVO_OPTIONS;
 
   ngOnInit(): void {
     this.initForm();
@@ -120,7 +115,7 @@ export class AtivosListComponent implements OnInit {
       hostnameAtual: ['', Validators.maxLength(50)],
       responsavel: ['', Validators.maxLength(100)],
       localizacaoId: [null, Validators.required],
-      status: ['Em Uso', Validators.required],
+      status: [StatusAtivo.EmUso, Validators.required],
       ordemCompraId: [null]
     });
     this.formComponente = this.fb.group({
@@ -129,11 +124,6 @@ export class AtivosListComponent implements OnInit {
       especificacao: ['', [Validators.required, Validators.maxLength(150)]],
       quantidade: [1, [Validators.required, Validators.min(1)]],
       chamadoGlpi: ['', Validators.maxLength(20)]
-    });
-    this.formNovaOc = this.fb.group({
-      numeroOc: ['', [Validators.required, Validators.maxLength(50)]],
-      fornecedor: ['', [Validators.required, Validators.maxLength(150)]],
-      dataCompra: ['', Validators.required]
     });
   }
 
@@ -191,7 +181,7 @@ export class AtivosListComponent implements OnInit {
   abrirModalNovo(): void {
     this.isEdit = false;
     this.selectedId = null;
-    this.formAtivo.reset({ status: 'Em Uso', ordemCompraId: null });
+    this.formAtivo.reset({ status: StatusAtivo.EmUso, ordemCompraId: null });
     this.displayModal = true;
   }
 
@@ -211,73 +201,12 @@ export class AtivosListComponent implements OnInit {
   }
 
   abrirModalNovaOc(): void {
-    this.selectedOcFile = null;
-    this.formNovaOc.reset({
-      numeroOc: '',
-      fornecedor: '',
-      dataCompra: ''
-    });
     this.displayNovaOcModal = true;
   }
 
-  onOcFileSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    this.selectedOcFile = input.files && input.files.length > 0 ? input.files[0] : null;
-  }
-
-  salvarNovaOc(): void {
-    if (this.formNovaOc.invalid || this.salvandoOc) return;
-
-    this.salvandoOc = true;
-
-    if (this.selectedOcFile) {
-      this.ordemCompraService.uploadArquivo(this.selectedOcFile).subscribe({
-        next: (res) => {
-          const req: OrdemCompraRequest = {
-            ...this.formNovaOc.value,
-            arquivoPath: res.arquivoPath
-          };
-          this.persistirNovaOc(req);
-        },
-        error: () => {
-          this.salvandoOc = false;
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Erro',
-            detail: 'Não foi possível enviar o arquivo da ordem de compra.'
-          });
-        }
-      });
-    } else {
-      const req: OrdemCompraRequest = {
-        ...this.formNovaOc.value
-      };
-      this.persistirNovaOc(req);
-    }
-  }
-
-  private persistirNovaOc(req: OrdemCompraRequest): void {
-    this.ordemCompraService.criar(req).subscribe({
-      next: (novaOc) => {
-        this.salvandoOc = false;
-        this.ordensCompra.update(lista => [...lista, novaOc]);
-        this.formAtivo.patchValue({ ordemCompraId: novaOc.id });
-        this.displayNovaOcModal = false;
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Sucesso',
-          detail: `Ordem de compra "${novaOc.numeroOc}" cadastrada e vinculada!`
-        });
-      },
-      error: () => {
-        this.salvandoOc = false;
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Erro',
-          detail: 'Não foi possível cadastrar a ordem de compra.'
-        });
-      }
-    });
+  onOrdemCompraCriada(novaOc: OrdemCompraResponse): void {
+    this.ordensCompra.update(lista => [...lista, novaOc]);
+    this.formAtivo.patchValue({ ordemCompraId: novaOc.id });
   }
 
   salvarAtivo(): void {

@@ -1,87 +1,269 @@
-<app-page-header title="Movimentação & Transferências" subtitle="Registro de transferência de ativos entre localizações e movimentação de insumos">
-  <button pButton label="Nova Movimentação" icon="pi pi-arrows-alt" class="p-button-indigo" (click)="abrirModalNova()"></button>
+<p-toast></p-toast>
+<p-confirmDialog></p-confirmDialog>
+
+<app-page-header title="Gerenciamento de Componentes & Movimentações" subtitle="Controle de origem e destino: instalação/devolução de peças e movimentação de insumos">
+  @if (activeTab() === 'componentes') {
+    <button pButton label="Instalar Componente" icon="pi pi-plus" class="p-button-indigo" (click)="abrirModalInstalar()"></button>
+  } @else {
+    <button pButton label="Movimentar Insumo" icon="pi pi-arrows-alt" class="p-button-indigo" (click)="abrirModalInsumo()"></button>
+  }
 </app-page-header>
 
 <div class="card-panel">
-  <div class="table-header">
-    <h3><i class="pi pi-history"></i> Registros de Movimentação</h3>
+  <div class="tabs-header">
+    <button pButton type="button" [class]="activeTab() === 'componentes' ? '' : 'p-button-text'" label="Componentes / Subativos ({{ subativosInstalados().length }})" icon="pi pi-server" (click)="activeTab.set('componentes')"></button>
+    <button pButton type="button" [class]="activeTab() === 'insumos' ? '' : 'p-button-text'" label="Movimentações de Insumos ({{ historicoInsumos().length }})" icon="pi pi-box" (click)="activeTab.set('insumos')"></button>
   </div>
 
-  <p-table [value]="movimentacoes" [paginator]="true" [rows]="10" styleClass="p-datatable-striped">
-    <ng-template pTemplate="header">
-      <tr>
-        <th>Data / Hora</th>
-        <th>Tipo</th>
-        <th>Item / Ativo</th>
-        <th>Origem</th>
-        <th>Destino</th>
-        <th>Qtd. / GLPI</th>
-        <th>Responsável</th>
-      </tr>
-    </ng-template>
-    <ng-template pTemplate="body" let-item>
-      <tr>
-        <td>{{ item.dataHora | date:'dd/MM/yyyy HH:mm' }}</td>
-        <td>
-          <span [class.badge-transferencia]="item.tipo === 'TRANSFERENCIA'" [class.badge-saida]="item.tipo === 'SAIDA'" [class.badge-entrada]="item.tipo === 'ENTRADA'">
-            {{ item.tipo }}
-          </span>
-        </td>
-        <td><strong>{{ item.itemNome }}</strong></td>
-        <td>{{ item.origem || 'Estoque Sede' }}</td>
-        <td>{{ item.destino || 'Almoxarifado' }}</td>
-        <td>
-          <code *ngIf="item.glpi">{{ item.glpi }}</code>
-          <span *ngIf="!item.glpi">{{ item.quantidade }} un</span>
-        </td>
-        <td>{{ item.usuarioResponsavel }}</td>
-      </tr>
-    </ng-template>
-  </p-table>
+  @if (activeTab() === 'componentes') {
+    <p-table [value]="subativosInstalados()" [paginator]="true" [rows]="10" styleClass="p-datatable-striped">
+      <ng-template pTemplate="header">
+        <tr>
+          <th>Componente</th>
+          <th>Especificação</th>
+          <th>Origem</th>
+          <th>Destino (Ativo / Local)</th>
+          <th>Qtd.</th>
+          <th>GLPI</th>
+          <th class="text-center">Ações</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-item>
+        <tr>
+          <td><strong>{{ item.tipoComponente }}</strong></td>
+          <td>{{ item.especificacao }}</td>
+          <td>{{ item.estoqueSubativoDescricao || 'Manual' }}</td>
+          <td>
+            @if (item.ativoPatrimonio) {
+              <strong>{{ item.ativoPatrimonio }}</strong>
+              @if (item.ativoLocalizacaoNome) {
+                <span> — {{ item.ativoLocalizacaoNome }}</span>
+              }
+              @if (item.ativoCidadeNome) {
+                <span> ({{ item.ativoCidadeNome }})</span>
+              }
+            } @else {
+              <span class="text-muted">Sem ativo vinculado</span>
+            }
+          </td>
+          <td>{{ item.quantidade }}</td>
+          <td>
+            @if (item.chamadoGlpi) {
+              <code>{{ item.chamadoGlpi }}</code>
+            } @else {
+              <span class="text-muted">-</span>
+            }
+          </td>
+          <td class="text-center actions-cell">
+            <button pButton icon="pi pi-replay" class="p-button-rounded p-button-text p-button-danger p-button-sm" title="Remover / Devolver ao estoque" (click)="solicitarRemocao(item)"></button>
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="7" class="text-center p-4 text-muted">Nenhum componente instalado no momento.</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  }
+
+  @if (activeTab() === 'insumos') {
+    <p-table [value]="historicoInsumos()" [paginator]="true" [rows]="10" styleClass="p-datatable-striped">
+      <ng-template pTemplate="header">
+        <tr>
+          <th>Data / Hora</th>
+          <th>Insumo</th>
+          <th>Tipo</th>
+          <th>Qtd.</th>
+          <th>Origem / Destino</th>
+          <th>Observação</th>
+          <th>GLPI</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-item>
+        <tr>
+          <td>{{ item.dataMovimentacao | date:'dd/MM/yyyy HH:mm' }}</td>
+          <td><strong>{{ item.insumoNome || ('Insumo #' + item.insumoId) }}</strong></td>
+          <td>
+            <span [class.badge-entrada]="isMovimentacaoPositiva(item.tipoMovimentacao)" [class.badge-saida]="!isMovimentacaoPositiva(item.tipoMovimentacao)">
+              {{ item.tipoMovimentacao }}
+            </span>
+          </td>
+          <td><strong>{{ item.quantidade }}</strong></td>
+          <td>{{ item.localizacaoNome || '-' }}</td>
+          <td>{{ item.observacao || '-' }}</td>
+          <td>
+            @if (item.chamadoGlpi) {
+              <code>{{ item.chamadoGlpi }}</code>
+            } @else {
+              <span class="text-muted">-</span>
+            }
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="7" class="text-center p-4 text-muted">Nenhuma movimentação de insumo registrada.</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  }
 </div>
 
-<!-- Modal Nova Movimentação -->
-<p-dialog [(visible)]="displayModal" header="Registrar Nova Movimentação" [modal]="true" [style]="{ width: '550px' }">
-  <form [formGroup]="form" (ngSubmit)="salvar()">
+<!-- Modal Instalar Componente -->
+<p-dialog [(visible)]="displayInstalarModal" header="Instalar Componente em Ativo" [modal]="true" [style]="{ width: '580px' }">
+  <form [formGroup]="formInstalar" (ngSubmit)="instalarComponente()">
     <div class="form-grid">
       <div class="form-field full">
-        <label>Tipo de Operação *</label>
-        <p-select [options]="tiposOperacao" optionLabel="label" optionValue="value" formControlName="tipo" styleClass="w-full"></p-select>
+        <label for="movAtivoDestino">Ativo de Destino *</label>
+        <p-select
+          id="movAtivoDestino"
+          [options]="ativosOptions()"
+          optionLabel="label"
+          optionValue="id"
+          formControlName="ativoId"
+          [filter]="true"
+          appendTo="body"
+          placeholder="Selecione o ativo..."
+          styleClass="w-full">
+        </p-select>
       </div>
 
       <div class="form-field full">
-        <label>Descrição / Item *</label>
-        <input pInputText formControlName="itemNome" placeholder="Ex: Notebook PAT-2026-001 ou Cabo Cat6" />
+        <label for="movEstoqueSub">Origem: Peça do Estoque (opcional — baixa automática)</label>
+        <p-select
+          id="movEstoqueSub"
+          [options]="estoqueSubativosOptions()"
+          optionLabel="label"
+          optionValue="id"
+          formControlName="estoqueSubativoId"
+          [showClear]="true"
+          [filter]="true"
+          appendTo="body"
+          placeholder="Selecione uma peça do estoque..."
+          (onChange)="onEstoqueSubativoChange($event.value)"
+          styleClass="w-full">
+        </p-select>
       </div>
 
       <div class="form-field">
-        <label>Origem</label>
-        <input pInputText formControlName="origem" placeholder="Ex: Almoxarifado TI" />
+        <label for="movTipoComp">Tipo de Componente *</label>
+        <input id="movTipoComp" pInputText formControlName="tipoComponente" maxlength="50" list="tipos-comp-mov-sugestoes" placeholder="Ex: Memória RAM, SSD" />
+        <datalist id="tipos-comp-mov-sugestoes">
+          @for (tipo of tiposComponenteOptions; track tipo) {
+            <option [value]="tipo"></option>
+          }
+        </datalist>
       </div>
 
       <div class="form-field">
-        <label>Destino</label>
-        <input pInputText formControlName="destino" placeholder="Ex: Bloco B - Lab 02" />
-      </div>
-
-      <div class="form-field">
-        <label>Chamado GLPI</label>
-        <input pInputText formControlName="glpi" placeholder="Ex: GLPI-5540" />
-      </div>
-
-      <div class="form-field">
-        <label>Quantidade</label>
-        <input type="number" pInputText formControlName="quantidade" />
+        <label for="movQtdComp">Quantidade *</label>
+        <input id="movQtdComp" type="number" min="1" pInputText formControlName="quantidade" />
       </div>
 
       <div class="form-field full">
-        <label>Observação / Motivo</label>
-        <input pInputText formControlName="observacao" placeholder="Ex: Atendimento de chamado de novo funcionário" />
+        <label for="movEspecComp">Especificação *</label>
+        <input id="movEspecComp" pInputText formControlName="especificacao" maxlength="150" placeholder="Ex: 16GB DDR4 3200MHz Kingston" />
+      </div>
+
+      <div class="form-field full">
+        <label for="movGlpiComp">Chamado GLPI (opcional)</label>
+        <input id="movGlpiComp" pInputText formControlName="chamadoGlpi" maxlength="20" placeholder="Ex: 12345" />
       </div>
     </div>
+
     <div class="dialog-footer">
-      <button pButton type="button" label="Cancelar" class="p-button-text" (click)="displayModal = false"></button>
-      <button pButton type="submit" label="Registrar Movimentação" [disabled]="form.invalid"></button>
+      <button pButton type="button" label="Cancelar" class="p-button-text" (click)="displayInstalarModal = false"></button>
+      <button pButton type="submit" label="Instalar" icon="pi pi-check" [disabled]="formInstalar.invalid"></button>
+    </div>
+  </form>
+</p-dialog>
+
+<!-- Modal Remover / Devolver Componente -->
+<p-dialog [(visible)]="displayRemoverModal" header="Remover Componente" [modal]="true" [style]="{ width: '480px' }">
+  <p>
+    O componente <strong>{{ compParaRemover()?.tipoComponente }}</strong> ({{ compParaRemover()?.quantidade }} un)
+    veio de <strong>{{ compParaRemover()?.estoqueSubativoDescricao }}</strong> e está instalado em
+    <strong>{{ compParaRemover()?.ativoPatrimonio }}</strong>.
+  </p>
+  <div class="form-field mt-3">
+    <label for="movGlpiRemocao">Chamado GLPI (opcional)</label>
+    <input id="movGlpiRemocao" pInputText [(ngModel)]="glpiRemocao" maxlength="20" placeholder="Ex: 12345" />
+  </div>
+  <div class="dialog-footer">
+    <button pButton type="button" label="Cancelar" class="p-button-text" (click)="displayRemoverModal = false"></button>
+    <button pButton type="button" label="Descartar" class="p-button-danger p-button-outlined" (click)="confirmarRemocao(false)"></button>
+    <button pButton type="button" label="Devolver ao Estoque" icon="pi pi-replay" (click)="confirmarRemocao(true)"></button>
+  </div>
+</p-dialog>
+
+<!-- Modal Movimentar Insumo -->
+<p-dialog [(visible)]="displayInsumoModal" header="Movimentar Insumo" [modal]="true" [style]="{ width: '540px' }">
+  <form [formGroup]="formInsumo" (ngSubmit)="registrarMovimentacaoInsumo()">
+    <div class="form-grid">
+      <div class="form-field full">
+        <label for="movInsumoId">Insumo *</label>
+        <p-select
+          id="movInsumoId"
+          [options]="insumosOptions()"
+          optionLabel="label"
+          optionValue="id"
+          formControlName="insumoId"
+          [filter]="true"
+          appendTo="body"
+          placeholder="Selecione o insumo..."
+          styleClass="w-full">
+        </p-select>
+      </div>
+
+      <div class="form-field">
+        <label for="movTipoInsumo">Tipo de Movimentação *</label>
+        <p-select
+          id="movTipoInsumo"
+          [options]="tiposMovimentacaoInsumo"
+          optionLabel="label"
+          optionValue="value"
+          formControlName="tipoMovimentacao"
+          appendTo="body"
+          styleClass="w-full">
+        </p-select>
+      </div>
+
+      <div class="form-field">
+        <label for="movQtdInsumo">Quantidade *</label>
+        <input id="movQtdInsumo" type="number" min="1" pInputText formControlName="quantidade" />
+      </div>
+
+      <div class="form-field full">
+        <label for="movLocInsumo">Localização (Origem / Destino)</label>
+        <p-select
+          id="movLocInsumo"
+          [options]="localizacoesOptions()"
+          optionLabel="label"
+          optionValue="id"
+          formControlName="localizacaoId"
+          [showClear]="true"
+          [filter]="true"
+          appendTo="body"
+          placeholder="Onde será usado / de onde veio..."
+          styleClass="w-full">
+        </p-select>
+      </div>
+
+      <div class="form-field">
+        <label for="movGlpiInsumo">Chamado GLPI</label>
+        <input id="movGlpiInsumo" pInputText formControlName="chamadoGlpi" maxlength="20" placeholder="Ex: 12345" />
+      </div>
+
+      <div class="form-field">
+        <label for="movObsInsumo">Observação / Motivo</label>
+        <input id="movObsInsumo" pInputText formControlName="observacao" maxlength="255" placeholder="Motivo da movimentação" />
+      </div>
+    </div>
+
+    <div class="dialog-footer">
+      <button pButton type="button" label="Cancelar" class="p-button-text" (click)="displayInsumoModal = false"></button>
+      <button pButton type="submit" label="Registrar Movimentação" icon="pi pi-check" [disabled]="formInsumo.invalid"></button>
     </div>
   </form>
 </p-dialog>

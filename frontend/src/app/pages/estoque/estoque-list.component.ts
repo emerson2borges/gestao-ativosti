@@ -11,6 +11,7 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
 
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { StatusAtivo, TIPO_MOVIMENTACAO_INSUMO_OPTIONS, TipoMovimentacaoInsumo } from '../../shared/enums/app-enums';
 import { EstoqueService } from '../../core/services/estoque.service';
 import { EstoqueSubativoService } from '../../core/services/estoque-subativo.service';
 import { AtivoService } from '../../core/services/ativo.service';
@@ -86,10 +87,7 @@ export class EstoqueListComponent implements OnInit {
   movForm!: FormGroup;
   subForm!: FormGroup;
 
-  tiposMovimentacao = [
-    { label: 'Saída (Uso / Empréstimo)', value: 'SAIDA' },
-    { label: 'Entrada (Reposição / Devolução)', value: 'ENTRADA' }
-  ];
+  readonly tiposMovimentacao = TIPO_MOVIMENTACAO_INSUMO_OPTIONS;
 
   ngOnInit(): void {
     this.form = this.fb.group({
@@ -99,7 +97,7 @@ export class EstoqueListComponent implements OnInit {
       quantidadeDisponivel: [0, [Validators.required, Validators.min(0)]]
     });
     this.movForm = this.fb.group({
-      tipoMovimentacao: ['SAIDA', Validators.required],
+      tipoMovimentacao: [TipoMovimentacaoInsumo.Saida, Validators.required],
       quantidade: [1, [Validators.required, Validators.min(1)]],
       localizacaoId: [null],
       observacao: ['', Validators.maxLength(255)],
@@ -157,7 +155,7 @@ export class EstoqueListComponent implements OnInit {
       }
     });
     this.ativoService.listar().subscribe({
-      next: (res) => this.ativosEmEstoque.set(res.filter(a => a.status === 'Estoque Sede')),
+      next: (res) => this.ativosEmEstoque.set(res.filter(a => a.status === StatusAtivo.EstoqueSede)),
       error: () => {
         this.messageService.add({
           severity: 'error',
@@ -322,7 +320,7 @@ export class EstoqueListComponent implements OnInit {
   abrirModalMovimentar(item: EstoqueInsumoResponse): void {
     this.selectedInsumo.set(item);
     this.movForm.reset({
-      tipoMovimentacao: 'SAIDA',
+      tipoMovimentacao: TipoMovimentacaoInsumo.Saida,
       quantidade: 1,
       localizacaoId: null,
       observacao: '',

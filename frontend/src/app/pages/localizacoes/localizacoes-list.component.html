@@ -34,7 +34,7 @@
   <form [formGroup]="form" (ngSubmit)="salvar()">
     <div class="form-field">
       <label>Cidade *</label>
-      <p-select [options]="cidades()" optionLabel="nome" optionValue="id" formControlName="cidadeId" placeholder="Selecione a cidade..." styleClass="w-full"></p-select>
+      <p-select [options]="cidades()" optionLabel="nome" optionValue="id" formControlName="cidadeId" placeholder="Selecione a cidade..." [filter]="true" appendTo="body" styleClass="w-full"></p-select>
     </div>
     <div class="form-field mt-3">
       <label>Nome do Ponto *</label>

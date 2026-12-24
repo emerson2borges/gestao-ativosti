@@ -1,0 +1,40 @@
+<p-dialog
+  [visible]="visible"
+  (visibleChange)="onVisibleChange($event)"
+  header="Cadastrar Nova Ordem de Compra"
+  [modal]="true"
+  [style]="{ width: '480px' }"
+  styleClass="custom-dialog">
+
+  <form [formGroup]="form" (ngSubmit)="salvar()">
+    <div class="form-grid">
+      <div class="form-field">
+        <label for="quickOcNumero">Nº da OC *</label>
+        <input id="quickOcNumero" type="text" pInputText formControlName="numeroOc" maxlength="50" placeholder="Ex: OC-2026/0001" />
+      </div>
+
+      <div class="form-field">
+        <label for="quickOcData">Data de Compra *</label>
+        <input id="quickOcData" type="date" pInputText formControlName="dataCompra" />
+      </div>
+
+      <div class="form-field full-width">
+        <label for="quickOcFornecedor">Fornecedor *</label>
+        <input id="quickOcFornecedor" type="text" pInputText formControlName="fornecedor" maxlength="150" placeholder="Ex: Dell Tecnologia do Brasil" />
+      </div>
+
+      <div class="form-field full-width">
+        <label for="quickOcArquivo">Arquivo (PDF ou imagem)</label>
+        <input id="quickOcArquivo" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" (change)="onFileSelected($event)" />
+        @if (selectedFile) {
+          <small class="file-hint">Selecionado: {{ selectedFile.name }}</small>
+        }
+      </div>
+    </div>
+
+    <div class="dialog-footer">
+      <button pButton type="button" label="Cancelar" class="p-button-text" (click)="fechar()"></button>
+      <button pButton type="submit" label="Cadastrar e Vincular" icon="pi pi-check" [disabled]="form.invalid || salvando"></button>
+    </div>
+  </form>
+</p-dialog>

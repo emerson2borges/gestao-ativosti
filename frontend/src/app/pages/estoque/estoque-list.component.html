@@ -135,7 +135,7 @@
       </div>
       <div class="form-field full">
         <label>Ordem de Compra</label>
-        <p-select [options]="ordensCompra()" optionLabel="numeroOc" optionValue="id" formControlName="ordemCompraId" placeholder="Vincular a uma OC (opcional)" [showClear]="true" styleClass="w-full"></p-select>
+        <p-select [options]="ordensCompra()" optionLabel="numeroOc" optionValue="id" formControlName="ordemCompraId" placeholder="Vincular a uma OC (opcional)" [showClear]="true" [filter]="true" appendTo="body" styleClass="w-full"></p-select>
       </div>
       <div class="form-field">
         <label>Quantidade Total *</label>
@@ -158,7 +158,7 @@
     <div class="form-grid">
       <div class="form-field">
         <label>Tipo de Movimentação *</label>
-        <p-select [options]="tiposMovimentacao" optionLabel="label" optionValue="value" formControlName="tipoMovimentacao" styleClass="w-full"></p-select>
+        <p-select [options]="tiposMovimentacao" optionLabel="label" optionValue="value" formControlName="tipoMovimentacao" appendTo="body" styleClass="w-full"></p-select>
       </div>
       <div class="form-field">
         <label>Quantidade * (Disp.: {{ selectedInsumo()?.quantidadeDisponivel ?? 0 }})</label>
@@ -166,7 +166,7 @@
       </div>
       <div class="form-field full">
         <label>Localização / Destino</label>
-        <p-select [options]="localizacoes()" optionLabel="nomePonto" optionValue="id" formControlName="localizacaoId" placeholder="Onde será usado / de onde veio..." [showClear]="true" styleClass="w-full"></p-select>
+        <p-select [options]="localizacoes()" optionLabel="nomePonto" optionValue="id" formControlName="localizacaoId" placeholder="Onde será usado / de onde veio..." [showClear]="true" [filter]="true" appendTo="body" styleClass="w-full"></p-select>
       </div>
       <div class="form-field full">
         <label>Observação / Motivo</label>
@@ -236,7 +236,7 @@
       </div>
       <div class="form-field full">
         <label>Ordem de Compra</label>
-        <p-select [options]="ordensCompra()" optionLabel="numeroOc" optionValue="id" formControlName="ordemCompraId" placeholder="Vincular a uma OC (opcional)" [showClear]="true" styleClass="w-full"></p-select>
+        <p-select [options]="ordensCompra()" optionLabel="numeroOc" optionValue="id" formControlName="ordemCompraId" placeholder="Vincular a uma OC (opcional)" [showClear]="true" [filter]="true" appendTo="body" styleClass="w-full"></p-select>
       </div>
       <div class="form-field">
         <label>Quantidade Total *</label>
