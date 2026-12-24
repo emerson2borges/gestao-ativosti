@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { TableModule } from 'primeng/table';
@@ -7,9 +7,10 @@ import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { ToastModule } from 'primeng/toast';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { ConfirmationService, MessageService } from 'primeng/api';
 
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
-import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { SubativoService } from '../../core/services/subativo.service';
 import { AtivoService } from '../../core/services/ativo.service';
 import { SubativoInternoRequest, SubativoInternoResponse } from '../../core/models/subativo.model';
@@ -28,9 +29,10 @@ import { AtivoResponse } from '../../core/models/ativo.model';
     InputTextModule,
     SelectModule,
     ToastModule,
-    PageHeaderComponent,
-    StatusBadgeComponent
+    ConfirmDialogModule,
+    PageHeaderComponent
   ],
+  providers: [MessageService, ConfirmationService],
   templateUrl: './subativos-list.component.html',
   styleUrl: './subativos-list.component.scss'
 })
@@ -38,90 +40,131 @@ export class SubativosListComponent implements OnInit {
   private service = inject(SubativoService);
   private ativoService = inject(AtivoService);
   private fb = inject(FormBuilder);
+  private messageService = inject(MessageService);
+  private confirmationService = inject(ConfirmationService);
 
-  subativos: SubativoInternoResponse[] = [];
-  ativos: AtivoResponse[] = [];
+  subativos = signal<SubativoInternoResponse[]>([]);
+  ativos = signal<AtivoResponse[]>([]);
   displayModal = false;
   isEdit = false;
   selectedId: number | null = null;
   form!: FormGroup;
 
-  statusOpts = [
-    { label: 'Em Estoque', value: 'Disponível' },
-    { label: 'Instalado', value: 'Em Uso' },
-    { label: 'Danificado', value: 'Descartado' }
-  ];
-
   ngOnInit(): void {
     this.form = this.fb.group({
-      tipo: ['', Validators.required],
-      fabricante: [''],
-      modelo: [''],
-      numeroSerie: [''],
-      especificacoesTecnicas: [''],
-      status: ['Disponível', Validators.required],
-      ativoId: [null]
+      ativoId: [null, Validators.required],
+      tipoComponente: ['', [Validators.required, Validators.maxLength(50)]],
+      especificacao: ['', [Validators.required, Validators.maxLength(150)]],
+      quantidade: [1, [Validators.required, Validators.min(1)]],
+      chamadoGlpi: ['', Validators.maxLength(20)]
     });
     this.carregar();
   }
 
   carregar(): void {
     this.service.listar().subscribe({
-      next: (res) => this.subativos = res,
-      error: () => this.subativos = [
-        { id: 1, tipo: 'Memória RAM', fabricante: 'Corsair', modelo: 'Vengeance LPX 16GB', numeroSerie: 'SN-RAM-001', especificacoesTecnicas: 'DDR4 3200MHz', status: 'Em Uso', ativoPatrimonio: 'PAT-2026-001' },
-        { id: 2, tipo: 'SSD M.2 NVMe', fabricante: 'Samsung', modelo: '980 PRO 1TB', numeroSerie: 'SN-SSD-992', especificacoesTecnicas: 'PCIe 4.0 7000MB/s', status: 'Disponível' }
-      ]
+      next: (res) => this.subativos.set(res),
+      error: () => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: 'Não foi possível carregar os subativos internos.'
+        });
+      }
     });
-    this.ativoService.listar().subscribe({ next: (res) => this.ativos = res, error: () => this.ativos = [] });
+    this.ativoService.listar().subscribe({
+      next: (res) => this.ativos.set(res),
+      error: () => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: 'Não foi possível carregar os ativos.'
+        });
+      }
+    });
   }
 
   abrirModalNovo(): void {
     this.isEdit = false;
     this.selectedId = null;
-    this.form.reset({ status: 'Disponível' });
+    this.form.reset({ quantidade: 1 });
     this.displayModal = true;
   }
 
   abrirModalEditar(item: SubativoInternoResponse): void {
     this.isEdit = true;
     this.selectedId = item.id;
-    this.form.patchValue(item);
+    this.form.patchValue({
+      ativoId: item.ativoId,
+      tipoComponente: item.tipoComponente,
+      especificacao: item.especificacao,
+      quantidade: item.quantidade,
+      chamadoGlpi: item.chamadoGlpi || ''
+    });
     this.displayModal = true;
   }
 
   salvar(): void {
     if (this.form.invalid) return;
     const req: SubativoInternoRequest = this.form.value;
-    const at = this.ativos.find(a => a.id === req.ativoId);
-    const atPat = at ? at.patrimonio : undefined;
 
     if (this.isEdit && this.selectedId) {
       this.service.atualizar(this.selectedId, req).subscribe({
-        next: () => { this.displayModal = false; this.carregar(); },
-        error: () => {
-          this.subativos = this.subativos.map(s => s.id === this.selectedId ? { ...s, ...req, ativoPatrimonio: atPat } : s);
+        next: () => {
+          this.messageService.add({ severity: 'success', summary: 'Sucesso', detail: 'Subativo atualizado com sucesso!' });
           this.displayModal = false;
+          this.carregar();
+        },
+        error: () => {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Erro',
+            detail: 'Não foi possível atualizar o subativo.'
+          });
         }
       });
     } else {
       this.service.criar(req).subscribe({
-        next: () => { this.displayModal = false; this.carregar(); },
-        error: () => {
-          const novo: SubativoInternoResponse = { id: Date.now(), ...req, ativoPatrimonio: atPat };
-          this.subativos = [novo, ...this.subativos];
+        next: () => {
+          this.messageService.add({ severity: 'success', summary: 'Sucesso', detail: 'Subativo cadastrado com sucesso!' });
           this.displayModal = false;
+          this.carregar();
+        },
+        error: () => {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Erro',
+            detail: 'Não foi possível cadastrar o subativo.'
+          });
         }
       });
     }
   }
 
   excluir(item: SubativoInternoResponse): void {
-    if (confirm(`Remover subativo ${item.tipo}?`)) {
-      this.service.deletar(item.id).subscribe({
-        next: () => this.carregar(),
-        error: () => this.subativos = this.subativos.filter(s => s.id !== item.id)
-      });
-    }
+    this.confirmationService.confirm({
+      message: `Deseja realmente excluir "${item.tipoComponente}" (${item.especificacao})?`,
+      header: 'Confirmar exclusão',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Excluir',
+      rejectLabel: 'Cancelar',
+      acceptButtonStyleClass: 'p-button-danger',
+      rejectButtonStyleClass: 'p-button-text',
+      accept: () => {
+        this.service.deletar(item.id).subscribe({
+          next: () => {
+            this.messageService.add({ severity: 'info', summary: 'Removido', detail: 'Subativo excluído.' });
+            this.carregar();
+          },
+          error: () => {
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Erro',
+              detail: 'Não foi possível excluir o subativo.'
+            });
+          }
+        });
+      }
+    });
   }
 }

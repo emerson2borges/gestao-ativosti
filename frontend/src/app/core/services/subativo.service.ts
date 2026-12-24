@@ -8,7 +8,7 @@ import { SubativoInternoRequest, SubativoInternoResponse } from '../models/subat
 })
 export class SubativoService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8080/api/subativos';
+  private apiUrl = 'http://localhost:8080/api/subativos-internos';
 
   listar(): Observable<SubativoInternoResponse[]> {
     return this.http.get<SubativoInternoResponse[]>(this.apiUrl);

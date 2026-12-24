@@ -1,21 +1,17 @@
 export interface SubativoInternoResponse {
   id: number;
-  tipo: string;
-  fabricante?: string;
-  modelo?: string;
-  numeroSerie?: string;
-  especificacoesTecnicas?: string;
-  status: string;
-  ativoId?: number;
+  ativoId: number;
   ativoPatrimonio?: string;
+  tipoComponente: string;
+  especificacao: string;
+  quantidade: number;
+  chamadoGlpi?: string;
 }
 
 export interface SubativoInternoRequest {
-  tipo: string;
-  fabricante?: string;
-  modelo?: string;
-  numeroSerie?: string;
-  especificacoesTecnicas?: string;
-  status: string;
-  ativoId?: number;
+  ativoId: number;
+  tipoComponente: string;
+  especificacao: string;
+  quantidade: number;
+  chamadoGlpi?: string;
 }
