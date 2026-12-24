@@ -29,4 +29,14 @@ export class OrdemCompraService {
   deletar(id: number): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
+
+  uploadArquivo(file: File): Observable<{ arquivoPath: string }> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.post<{ arquivoPath: string }>(`${this.apiUrl}/upload`, formData);
+  }
+
+  getArquivoUrl(arquivoPath: string): string {
+    return `${this.apiUrl}/arquivos/${encodeURIComponent(arquivoPath)}`;
+  }
 }

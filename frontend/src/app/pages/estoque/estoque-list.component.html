@@ -1,38 +1,43 @@
-<app-page-header title="Estoque de Insumos TI" subtitle="Controle de periféricos, cabos, suprimentos e alerta de escassez">
+<p-toast></p-toast>
+<p-confirmDialog></p-confirmDialog>
+<app-page-header title="Estoque de Insumos TI" subtitle="Controle de periféricos, cabos e suprimentos">
   <button pButton label="Novo Insumo" icon="pi pi-plus" class="p-button-indigo" (click)="abrirModalNovo()"></button>
 </app-page-header>
 
 <div class="card-panel">
-  <p-table [value]="estoque" [paginator]="true" [rows]="10" styleClass="p-datatable-striped">
+  <p-table [value]="estoque()" [paginator]="true" [rows]="10" styleClass="p-datatable-striped">
     <ng-template pTemplate="header">
       <tr>
+        <th>ID</th>
         <th>Item / Suprimento</th>
-        <th>Categoria</th>
-        <th>Qtd. Atual</th>
-        <th>Qtd. Mínima</th>
-        <th>Local de Armazenamento</th>
-        <th>Status Estoque</th>
+        <th>Ordem de Compra</th>
+        <th>Qtd. Total</th>
+        <th>Qtd. Disponível</th>
+        <th>Status</th>
         <th class="text-center">Ações</th>
       </tr>
     </ng-template>
     <ng-template pTemplate="body" let-item>
       <tr>
+        <td>{{ item.id }}</td>
         <td><strong>{{ item.nomeItem }}</strong></td>
-        <td>{{ item.categoria || 'Geral' }}</td>
+        <td>{{ item.ordemCompraNumero || '-' }}</td>
+        <td>{{ item.quantidadeTotal }} un</td>
         <td>
-          <span [class.text-danger]="item.quantidadeAtual <= item.quantidadeMinima" class="qty-badge">
-            {{ item.quantidadeAtual }} un
+          <span [class.text-danger]="item.quantidadeDisponivel === 0" class="qty-badge">
+            {{ item.quantidadeDisponivel }} un
           </span>
         </td>
-        <td>{{ item.quantidadeMinima }} un</td>
-        <td>{{ item.localizacaoNome || 'Almoxarifado TI' }}</td>
         <td>
-          <span *ngIf="item.quantidadeAtual <= item.quantidadeMinima" class="badge-alert">
-            <i class="pi pi-exclamation-circle"></i> Repor Estoque
-          </span>
-          <span *ngIf="item.quantidadeAtual > item.quantidadeMinima" class="badge-ok">
-            <i class="pi pi-check-circle"></i> Normal
-          </span>
+          @if (item.quantidadeDisponivel === 0) {
+            <span class="badge-alert">
+              <i class="pi pi-exclamation-circle"></i> Esgotado
+            </span>
+          } @else {
+            <span class="badge-ok">
+              <i class="pi pi-check-circle"></i> Disponível
+            </span>
+          }
         </td>
         <td class="text-center actions-cell">
           <button pButton icon="pi pi-pencil" class="p-button-rounded p-button-text p-button-sm" (click)="abrirModalEditar(item)"></button>
@@ -48,23 +53,19 @@
     <div class="form-grid">
       <div class="form-field full">
         <label>Nome do Item *</label>
-        <input pInputText formControlName="nomeItem" placeholder="Ex: Cabo HDMI 2.0 3m, Teclado USB" />
+        <input pInputText formControlName="nomeItem" maxlength="100" placeholder="Ex: Cabo HDMI 2.0 3m, Teclado USB" />
+      </div>
+      <div class="form-field full">
+        <label>Ordem de Compra</label>
+        <p-select [options]="ordensCompra()" optionLabel="numeroOc" optionValue="id" formControlName="ordemCompraId" placeholder="Vincular a uma OC (opcional)" [showClear]="true" styleClass="w-full"></p-select>
       </div>
       <div class="form-field">
-        <label>Categoria</label>
-        <input pInputText formControlName="categoria" placeholder="Ex: Redes, Periféricos, Limpeza" />
+        <label>Quantidade Total *</label>
+        <input type="number" min="0" pInputText formControlName="quantidadeTotal" />
       </div>
       <div class="form-field">
-        <label>Localização</label>
-        <p-select [options]="localizacoes" optionLabel="nomePonto" optionValue="id" formControlName="localizacaoId" placeholder="Selecione..." styleClass="w-full"></p-select>
-      </div>
-      <div class="form-field">
-        <label>Quantidade Atual *</label>
-        <input type="number" pInputText formControlName="quantidadeAtual" />
-      </div>
-      <div class="form-field">
-        <label>Quantidade Mínima *</label>
-        <input type="number" pInputText formControlName="quantidadeMinima" />
+        <label>Quantidade Disponível *</label>
+        <input type="number" min="0" pInputText formControlName="quantidadeDisponivel" />
       </div>
     </div>
     <div class="dialog-footer">

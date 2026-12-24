@@ -37,6 +37,8 @@ services:
       - .env
     ports:
       - "8080:8080"
+    volumes:
+      - uploads_data:/app/uploads
     depends_on:
       postgres:
         condition: service_healthy
@@ -63,3 +65,4 @@ services:
 volumes:
   postgres_data:
   maven_repository:
+  uploads_data:

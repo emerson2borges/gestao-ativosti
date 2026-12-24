@@ -1,17 +1,15 @@
 export interface EstoqueInsumoResponse {
   id: number;
+  ordemCompraId?: number;
+  ordemCompraNumero?: string;
   nomeItem: string;
-  categoria?: string;
-  quantidadeAtual: number;
-  quantidadeMinima: number;
-  localizacaoId?: number;
-  localizacaoNome?: string;
+  quantidadeTotal: number;
+  quantidadeDisponivel: number;
 }
 
 export interface EstoqueInsumoRequest {
+  ordemCompraId?: number;
   nomeItem: string;
-  categoria?: string;
-  quantidadeAtual: number;
-  quantidadeMinima: number;
-  localizacaoId?: number;
+  quantidadeTotal: number;
+  quantidadeDisponivel: number;
 }

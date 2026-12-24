@@ -63,15 +63,12 @@ export class DashboardComponent implements OnInit {
 
     this.estoqueService.listar().subscribe({
       next: (estoque) => {
-        this.criticalSupplies = estoque.filter(item => item.quantidadeAtual <= item.quantidadeMinima);
+        this.criticalSupplies = estoque.filter(item => item.quantidadeDisponivel === 0);
         this.insumosCriticos = this.criticalSupplies.length;
       },
       error: () => {
-        this.criticalSupplies = [
-          { id: 1, nomeItem: 'Cabo Patch Cord Cat6 2m', categoria: 'Redes', quantidadeAtual: 3, quantidadeMinima: 10, localizacaoNome: 'Almoxarifado' },
-          { id: 2, nomeItem: 'Teclado USB Dell', categoria: 'Periféricos', quantidadeAtual: 2, quantidadeMinima: 5, localizacaoNome: 'Almoxarifado' }
-        ];
-        this.insumosCriticos = 2;
+        this.criticalSupplies = [];
+        this.insumosCriticos = 0;
       }
     });
   }

@@ -93,11 +93,11 @@
       <div *ngFor="let item of criticalSupplies" class="supply-item">
         <div class="supply-info">
           <span class="name">{{ item.nomeItem }}</span>
-          <span class="category">{{ item.categoria || 'Geral' }}</span>
+          <span class="category">{{ item.ordemCompraNumero || 'Sem OC' }}</span>
         </div>
         <div class="supply-qty">
-          <span class="current">{{ item.quantidadeAtual }} un</span>
-          <span class="min">Mín: {{ item.quantidadeMinima }}</span>
+          <span class="current">{{ item.quantidadeDisponivel }} un</span>
+          <span class="min">Total: {{ item.quantidadeTotal }}</span>
         </div>
       </div>
       <div *ngIf="criticalSupplies.length === 0" class="empty-state">
